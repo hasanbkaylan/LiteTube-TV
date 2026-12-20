@@ -1,4 +1,4 @@
-name: Build LiteTube TV APK v1.6
+name: Build LiteTube TV APK v1.7
 
 on:
   push:
@@ -73,7 +73,7 @@ jobs:
                   minSdk = 24
                   targetSdk = 34
                   versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
-                  versionName = "1.6.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
+                  versionName = "1.7.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
               }
 
               signingConfigs {
@@ -351,6 +351,7 @@ jobs:
               };
             }
 
+            var _ltAddedInPass = false;
             function deepPatch(node, depth) {
               if (!node || typeof node !== "object" || depth > 14) return node;
 
@@ -368,10 +369,11 @@ jobs:
               }
 
               // YouTube TV Ayarlar ekranı içine native öğe ekle
-              if (node.settingCategoryCollectionRenderer && Array.isArray(node.settingCategoryCollectionRenderer.items)) {
+              if (!_ltAddedInPass && node.settingCategoryCollectionRenderer && Array.isArray(node.settingCategoryCollectionRenderer.items)) {
                 var sItems = node.settingCategoryCollectionRenderer.items;
                 if (!sItems.some(function (x) { return x && x.__ltInjected; })) {
                   sItems.unshift(makeNativeSettingsItem());
+                  _ltAddedInPass = true;
                 }
               }
 
@@ -437,6 +439,7 @@ jobs:
                     text.indexOf("guideSectionRenderer") !== -1 ||
                     text.indexOf("ytimg.com/vi") !== -1
                   ) {
+                    _ltAddedInPass = false;
                     return deepPatch(parsed, 0);
                   }
                 }
@@ -459,6 +462,46 @@ jobs:
               }
             }
             window.addEventListener("hashchange", checkHash);
+
+          // YouTube TV SPA click/OK yakalayıcı -> #litetube-settings / "LiteTube Ayarları" basılınca Native Drawer aç!
+          function isLiteTubeTriggerEl(el) {
+            if (!el) return false;
+            var cur = el;
+            for (var d = 0; d < 5 && cur; d++) {
+              var txt = (cur.textContent || "").trim();
+              if (txt === "LiteTube Ayarları") return true;
+              cur = cur.parentElement;
+            }
+            return false;
+          }
+          document.addEventListener("click", function (e) {
+            if (isLiteTubeTriggerEl(e.target)) {
+              e.preventDefault();
+              e.stopPropagation();
+              openNativeDrawer();
+            }
+          }, true);
+          document.addEventListener("keydown", function (e) {
+            if ((e.key === "Enter" || e.keyCode === 13) && isLiteTubeTriggerEl(document.activeElement)) {
+              e.preventDefault();
+              e.stopPropagation();
+              openNativeDrawer();
+            }
+          }, true);
+          try {
+            var _origPush = history.pushState;
+            history.pushState = function () {
+              var r = _origPush.apply(this, arguments);
+              checkHash();
+              return r;
+            };
+            var _origReplace = history.replaceState;
+            history.replaceState = function () {
+              var r = _origReplace.apply(this, arguments);
+              checkHash();
+              return r;
+            };
+          } catch (_) {}
 
             // ---------------- Toast ----------------
             var toastEl = null;
@@ -1225,8 +1268,8 @@ jobs:
               }
 
               private fun currentVersion(): String = try {
-                  packageManager.getPackageInfo(packageName, 0).versionName ?: "1.6.0"
-              } catch (_: Exception) { "1.6.0" }
+                  packageManager.getPackageInfo(packageName, 0).versionName ?: "1.7.0"
+              } catch (_: Exception) { "1.7.0" }
 
               private fun parseVer(v: String): List<Int> =
                   v.trim().removePrefix("v").removePrefix("V").split(".").mapNotNull { it.takeWhile { c -> c.isDigit() }.toIntOrNull() }
@@ -1376,7 +1419,16 @@ jobs:
                       }
                   }
                   wv.webViewClient = object : WebViewClient() {
-                      override fun shouldInterceptRequest(view: WebView?, req: WebResourceRequest?): WebResourceResponse? {
+                      override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                  val url = request?.url?.toString() ?: ""
+                  if (url.contains("litetube-settings")) {
+                      runOnUiThread { openDrawer() }
+                      return true
+                  }
+                  return false
+              }
+
+              override fun shouldInterceptRequest(view: WebView?, req: WebResourceRequest?): WebResourceResponse? {
                           if (getBool("adBlock", true)) {
                               val host = req?.url?.host?.lowercase(Locale.ROOT) ?: ""
                               if (AD_HOSTS.any { host.contains(it) }) {
@@ -1500,18 +1552,18 @@ jobs:
         run: |
           APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
           keytool -printcert -jarfile "$APK" | grep -E "Owner:|SHA256:" || true
-          mv "$APK" "LiteTubeTV-v1.6.${GITHUB_RUN_NUMBER}.apk"
+          mv "$APK" "LiteTubeTV-v1.7.${GITHUB_RUN_NUMBER}.apk"
 
       - name: Release APK yükle (Artifact)
         uses: actions/upload-artifact@v4
         with:
           name: LiteTubeTV-release-apk
-          path: LiteTubeTV-v1.6.*.apk
+          path: LiteTubeTV-v1.7.*.apk
 
       - name: GitHub Release oluştur ve APK ekle
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.6.${{ github.run_number }}
-          name: LiteTube TV v1.6.${{ github.run_number }}
-          files: LiteTubeTV-v1.6.*.apk
+          tag_name: v1.7.${{ github.run_number }}
+          name: LiteTube TV v1.7.${{ github.run_number }}
+          files: LiteTubeTV-v1.7.*.apk
           generate_release_notes: true
