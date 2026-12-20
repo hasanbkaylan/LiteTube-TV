@@ -61,12 +61,14 @@ Reklamsız, sponsorsuz ve senin kontrolünde.
 | | |
 |---|---|
 | 🚫 **Reklam yok** | Video, ana sayfa banner'ı ve akış reklamları engellenir |
-| ⏭️ **SponsorBlock** | Sponsor, intro, outro ve daha fazlası otomatik atlanır |
-| 🎯 **DeArrow** | Tıklama tuzağı başlıklar sadeleşir |
+| ⏭️ **SponsorBlock** | Otomatik atla, sadece göster veya sor |
+| 🎯 **DeArrow** | Sade başlıklar ve kapak görselleri |
+| 👎 **Return YouTube Dislike** | Tahmini beğenmeme sayısı oynatıcıda |
 | 🎞️ **Kodek kontrolü** | H.264 / VP9 / AV1 seçerek donmaları önle |
 | 🖥️ **4K'ya kadar kalite** | Varsayılan çözünürlüğü sen belirle |
 | ⚡ **0.25x – 3x hız** | Varsayılan oynatma hızı |
-| 🔄 **Otomatik güncelleme** | Yeni sürümü TV'nin içinden indir ve kur |
+| 🔄 **Otomatik güncelleme** | Yenilikleri gör, TV'nin içinden indir ve kur. Kararlı veya beta kanalı |
+| 🛡️ **Dayanıklı** | Bağlantı yok ekranı ve otomatik çökme kurtarma |
 | 🪶 **Hafif** | Sade, optimize edilmiş ve küçültülmüş (R8) APK |
 
 ---
@@ -96,6 +98,7 @@ Kısa bir demo için: <img src="assets/demo.gif" alt="Demo" width="100%">
 | Reklamsız izleme | 💳 Premium | ✅ |
 | SponsorBlock | ❌ | ✅ |
 | DeArrow | ❌ | ✅ |
+| Beğenmeme sayısı | ❌ | ✅ |
 | Kodek seçimi | ❌ | ✅ |
 | YouTube TV arayüzü | ✅ | ✅ |
 | Mağazadan kurulum | ✅ | ❌ |
@@ -126,7 +129,11 @@ Her başlığa dokunarak aç.
 
 <br>
 
-Topluluk veritabanındaki bölümleri otomatik atlar ve ilerleme çubuğunda renkli işaretler gösterir.
+Topluluk veritabanındaki bölümleri yönetir ve ilerleme çubuğunda renkli işaretler gösterir. Üç modu vardır:
+
+- **Otomatik atla** (varsayılan)
+- **Sadece çubukta göster**
+- **Sor:** Bölüme gelince bildirim çıkar, **Tamam** tuşuyla atlarsın
 
 | Kategori | Varsayılan |
 |---|:---:|
@@ -138,6 +145,7 @@ Topluluk veritabanındaki bölümleri otomatik atlar ve ilerleme çubuğunda ren
 | 👀 Önizleme / özet | ❌ |
 | 🎵 Müzik dışı kısım | ❌ |
 | 🧱 Doldurma (Filler) | ❌ |
+| ⭐ Öne çıkan an (Highlight) | ✅ yalnızca işaret |
 
 Atlama anında küçük bir bildirim gösterilir. İstersen kapatabilirsin.
 
@@ -148,7 +156,21 @@ Atlama anında küçük bir bildirim gösterilir. İstersen kapatabilirsin.
 
 <br>
 
-Topluluk tarafından düzenlenmiş başlıkları getirerek abartılı ve tıklama tuzağı başlıkları sadeleştirir. Varsayılan olarak kapalıdır.
+Topluluk tarafından düzenlenmiş başlıkları getirerek abartılı ve tıklama tuzağı başlıkları sadeleştirir.
+
+- **Başlık temizleme**
+- **DeArrow kapak görseli:** Sade kapağı kullanır, yüklenemezse orijinaline döner
+
+İkisi de varsayılan olarak kapalıdır.
+
+</details>
+
+<details>
+<summary><b>👎 Return YouTube Dislike</b></summary>
+
+<br>
+
+Oynatıcı kontrolleri açıkken sağ üstte tahmini beğenmeme sayısını gösterir. Varsayılan olarak açıktır. Video kimliği [Return YouTube Dislike](https://returnyoutubedislike.com) servisine gönderilir.
 
 </details>
 
@@ -161,6 +183,7 @@ Topluluk tarafından düzenlenmiş başlıkları getirerek abartılı ve tıklam
 - **Kodek tercihi:** Otomatik, H.264 / AVC (en akıcı), VP9 (dengeli), AV1 (yeni cihazlar)
 - **Oynatma hızı:** 0.25x, 0.5x, 0.75x, 1x, 1.25x, 1.5x, 1.75x, 2x, 2.5x, 3x
 - **Video döngüsü:** Video bitince başa sarar
+- **Ses normalleştirme:** Ani ses yükselmelerini dengeler (varsayılan kapalı)
 - **Bitiş ekranı kartlarını gizle**
 - Oynatıcıdaki "Hız" satırına **Tamam** tuşuyla basarak hızı hızlıca değiştir
 - Kontroller açıkken okunabilirliği artıran yumuşak gradyan katmanı
@@ -185,7 +208,7 @@ Topluluk tarafından düzenlenmiş başlıkları getirerek abartılı ve tıklam
 <br>
 
 - HD (yüksek çözünürlüklü) video kapakları
-- Shorts raflarını gizleme
+- Shorts, canlı yayın ve Mix raflarını gizleme (canlı yayın ve Mix rafları başlığa göre tespit edilir)
 - Saat göstergesi
 - Ekran karartma: %0, 15, 30, 45, 60, 70
 - Hafif animasyon modu (düşük donanımlı cihazlar için)
@@ -200,8 +223,10 @@ Topluluk tarafından düzenlenmiş başlıkları getirerek abartılı ve tıklam
 
 - **Cihaz kimliği:** Android TV Chrome, Samsung Tizen, LG webOS veya varsayılan WebView. Bu yalnızca YouTube'a bildirilen kimliği değiştirir, uygulamayı Samsung/LG TV'ye taşımaz
 - **Uyku zamanlayıcısı:** 15, 30, 60 veya 90 dakika sonra uygulamayı kapatır
+- **Video bitince kapat:** Mevcut video bitince uygulamayı kapatır
 - Önbellek temizleme ve sayfa yenileme
 - Ayarları tek adımda sıfırlama
+- Ayarları JSON dosyasına dışa aktarma ve geri yükleme
 - Hesaptan çıkış yapma
 
 </details>
@@ -215,6 +240,8 @@ Topluluk tarafından düzenlenmiş başlıkları getirerek abartılı ve tıklam
 - Yeni sürüm varsa TV'nin içinde indirme ilerlemesiyle birlikte indirir
 - İndirme biter bitmez kurulum ekranını açar
 - Eski APK dosyaları otomatik temizlenir
+- Güncelleme penceresinde sürüm notlarından **Yenilikler** gösterilir
+- **Kararlı** veya **Beta** kanalını seçebilirsin. Beta, ön sürümler dahil en son yayını arar
 - İstersen açılış kontrolünü kapatıp elle kontrol edebilirsin
 
 </details>
@@ -226,8 +253,10 @@ Topluluk tarafından düzenlenmiş başlıkları getirerek abartılı ve tıklam
 
 - Android TV başlatıcısında (Leanback) afişiyle görünür
 - Dokunmatik ekran gerektirmez, tamamen kumandayla kullanılır
-- Yatay, tam ekran ve ekran açık kalır
-- Ayar menüsü YouTube TV'nin kendi ayarlarına **LiteTube** kategorisi olarak da eklenir
+- Yatay ve tam ekran çalışır. Ekran yalnızca video oynarken açık tutulur
+- Bağlantı koparsa **Bağlantı yok** penceresi ve **Tekrar dene** düğmesi çıkar. Oynatıcı çökerse otomatik yeniden kurulup kaldığın sayfaya dönülür
+- WebView yalnızca YouTube ve Google alan adlarına gidebilir. LiteTube köprüsü yalnızca `youtube.com` sayfalarında çalışır
+- Tüm ayarlar YouTube TV'nin **Ayarlar** ekranında **LiteTube** kategorisi olarak yer alır. Kumandadaki **Menü** tuşuyla açılan hızlı panel temel ayarları içerir
 
 </details>
 
@@ -269,7 +298,7 @@ Tablo, uygulamanın gereksinimlerine (Android 7.0+) göre hazırlandı. Kendi ci
    ```
    github.com/hasanbkaylan/LiteTube-TV/releases/latest
    ```
-4. En son **`LiteTubeTV-v1.12.xxx.apk`** dosyasını indirip kur
+4. En son **`LiteTubeTV-v….apk`** dosyasını indirip kur
 
 ### 2️⃣ USB bellek ile
 
@@ -281,7 +310,7 @@ Tablo, uygulamanın gereksinimlerine (Android 7.0+) göre hazırlandı. Kendi ci
 
 ```bash
 adb connect TV_IP_ADRESI:5555
-adb install LiteTubeTV-v1.12.xxx.apk
+adb install LiteTubeTV-v1.13.0.apk
 ```
 
 ### 📷 Hızlı paylaşım
@@ -301,6 +330,8 @@ Uygulama yeni sürümü kendisi bulur ve kurulum için sana sorar. Elle denemek 
 
 İlk güncellemede TV, **bilinmeyen kaynaklardan kurulum** izni isteyebilir.
 
+Güncelleme penceresinde yeni sürümün notları görünür. Beta sürümleri denemek için **Ayarlar → LiteTube → Güncelleme Kanalı** seçeneğini **Beta** yap.
+
 </details>
 
 ---
@@ -309,9 +340,10 @@ Uygulama yeni sürümü kendisi bulur ve kurulum için sana sorar. Elle denemek 
 
 | Tuş | İşlev |
 |---|---|
-| **Menü / Ayarlar / Bilgi** | LiteTube ayar panelini aç/kapat |
-| **Sarı / Mavi / Yer imi** | LiteTube ayar panelini aç |
+| **Menü / Ayarlar / Bilgi** | LiteTube hızlı ayar panelini aç/kapat |
+| **Sarı / Mavi / Yer imi** | LiteTube hızlı ayar panelini aç |
 | **Tamam** (oynatıcıda *Hız* satırı) | Oynatma hızını değiştir |
+| **Tamam** (SponsorBlock *Sor* modunda) | Bildirimdeki bölümü atla |
 | **Geri** | Bir adım geri, panelde üst menüye dön |
 | **Yön tuşları** | Gezin |
 
@@ -326,13 +358,14 @@ flowchart TD
     A["📱 Android TV uygulaması<br/>Kotlin + WebView"] --> B["🌐 youtube.com/tv"]
     A --> C["💉 tvtube.js<br/>sayfa başında enjekte"]
     C --> D["🧹 Reklam ve Shorts<br/>yanıt temizliği"]
-    C --> E["⏭️ SponsorBlock<br/>DeArrow"]
+    C --> E["⏭️ SponsorBlock · DeArrow<br/>👎 Return YouTube Dislike"]
     C --> F["🎛️ Kalite · Kodek<br/>Hız · Altyazı"]
 ```
 
 - Ayarlar, YouTube TV'nin kendi ayar ekranına yerel bir kategori olarak eklenir
 - Ayarlar cihazda saklanır, hesabına yazılmaz
 - Kodek tercihi, tarayıcının desteklediği biçimleri filtreleyerek donmaları azaltır
+- WebView yalnızca YouTube ve Google alan adlarına gidebilir. LiteTube köprüsü yalnızca `youtube.com` sayfalarında çalışır
 
 ---
 
@@ -342,10 +375,15 @@ Projeyi bilgisayarına kurman gerekmez. APK'yı **GitHub Actions** üretir.
 
 1. Depoyu **fork** et
 2. **Actions** sekmesinde *Build LiteTube TV APK* iş akışını seç
-3. **Run workflow**'a bas
-4. Bitince APK, **Releases** bölümünde ve iş akışı çıktılarında hazır olur
+3. **Run workflow**'a bas. APK, iş akışı çıktılarında (**Artifacts**) hazır olur
+4. Resmî bir sürüm yayınlamak için etiket gönder:
+   ```bash
+   git tag v1.13.0
+   git push origin v1.13.0
+   ```
+   APK, **Releases** bölümüne otomatik eklenir. Sürüm numarası etiketten alınır
 
-`v*` ile başlayan bir etiket veya `main` dalına her gönderim de derlemeyi başlatır.
+`main` dalına yapılan gönderimler de derleme yapar ama **sürüm yayınlamaz**. Yalnızca `.md`, `assets/` ve issue şablonu değişiklikleri derlemeyi tetiklemez.
 
 | | |
 |---|---|
@@ -367,17 +405,21 @@ Projeyi bilgisayarına kurman gerekmez. APK'yı **GitHub Actions** üretir.
 - [x] Kodek, kalite ve hız kontrolü
 - [x] Altyazı ayarları
 - [x] Otomatik güncelleyici
+- [x] Return YouTube Dislike
+- [x] SponsorBlock modları: atla, göster, sor
+- [x] DeArrow kapak görselleri
+- [x] Güncelleme penceresinde "Yenilikler"
+- [x] Kararlı / beta güncelleme kanalı
+- [x] Ayarları dışa/içe aktarma
+- [x] Bağlantı yok ekranı ve çökme kurtarma
+- [x] Alan adı kısıtlaması ve köprü koruması
+- [x] Ekranın yalnızca oynatırken açık kalması
 
 **🔜 Planlananlar**
 
 - [ ] İngilizce arayüz ve otomatik dil seçimi
-- [ ] Güncelleme penceresinde "Yenilikler"
-- [ ] Ayar profilleri ve dışa/içe aktarma
-- [ ] Bağlantı yok ekranı ve çökme kurtarma
-- [ ] Return YouTube Dislike
-- [ ] SponsorBlock için "sor / sadece göster" modu
-- [ ] DeArrow kapak görselleri
-- [ ] Kararlı / beta güncelleme kanalı
+- [ ] Ayar profilleri ("Düşük donanım", "Maksimum kalite")
+- [ ] SponsorBlock atlamayı geri alma
 
 Tüm değişiklikler için [CHANGELOG.md](CHANGELOG.md) ve [Releases](https://github.com/hasanbkaylan/LiteTube-TV/releases) sayfasına bak. Fikrin varsa [özellik isteği](https://github.com/hasanbkaylan/LiteTube-TV/issues/new/choose) aç.
 
@@ -391,6 +433,31 @@ Tüm değişiklikler için [CHANGELOG.md](CHANGELOG.md) ve [Releases](https://gi
 <br>
 
 Hayır. Samsung (Tizen) ve LG (webOS) TV'ler Android kullanmaz, bu yüzden APK kurulamaz. TV'nin HDMI girişine bir Android TV / Google TV çubuğu (ör. Chromecast with Google TV, Mi TV Stick) takarak kullanabilirsin.
+
+</details>
+
+<details>
+<summary><b>Ayarları nerede bulurum?</b></summary>
+
+<br>
+
+YouTube TV'nin **Ayarlar** (dişli) ekranında **LiteTube** kategorisini aç. Kumandadaki **Menü** tuşuyla açılan hızlı panelde ise temel ayarlar bulunur.
+
+</details>
+
+<details>
+<summary><b>Ayarlarımı başka bir TV'ye nasıl taşırım?</b></summary>
+
+<br>
+
+**LiteTube → Ayarları Dışa Aktar (JSON)** ile yedekle. Dosya `Android/data/com.litetubetv/files/litetube-settings.json` konumuna kaydedilir. Yeni TV'de aynı klasöre kopyalayıp **Ayarları İçe Aktar (JSON)** seçeneğine bas.
+
+ADB ile taşımak için:
+
+```bash
+adb pull /sdcard/Android/data/com.litetubetv/files/litetube-settings.json
+adb push litetube-settings.json /sdcard/Android/data/com.litetubetv/files/
+```
 
 </details>
 
@@ -447,6 +514,8 @@ YouTube arayüzünü zaman zaman değiştirir. Sorun yaşarsan **Issues** bölü
 - Uygulamanın yaptığı ağ istekleri şunlarla sınırlıdır:
   - `youtube.com`: YouTube TV arayüzü
   - `sponsor.ajay.app`: SponsorBlock ve DeArrow verileri (video kimliği gönderilir)
+  - `dearrow-thumb.ajay.app`: DeArrow kapak görselleri (açıksa)
+  - `returnyoutubedislikeapi.com`: beğenmeme sayısı (açıksa, video kimliği gönderilir)
   - `api.github.com`: güncelleme kontrolü
 - Ayarların yalnızca cihazında saklanır
 
@@ -463,6 +532,7 @@ Reklam engelleme ve benzeri özellikler YouTube'un hizmet şartlarıyla çelişe
 ## 🙏 Teşekkürler
 
 - [SponsorBlock](https://sponsor.ajay.app) ve [DeArrow](https://dearrow.ajay.app), Ajay Ramachandran ve topluluğu
+- [Return YouTube Dislike](https://returnyoutubedislike.com) projesi ve gönüllüleri
 - YouTube TV arayüzünü ve ses/görüntü altyapısını sağlayan ekipler
 - Test eden, hata bildiren ve fikir veren herkes
 

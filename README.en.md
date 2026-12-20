@@ -61,12 +61,14 @@ No ads, no sponsors, and fully under your control.
 | | |
 |---|---|
 | 🚫 **No ads** | Video ads, the home banner and feed ads are blocked |
-| ⏭️ **SponsorBlock** | Sponsors, intros, outros and more are skipped automatically |
-| 🎯 **DeArrow** | Clickbait titles get cleaned up |
+| ⏭️ **SponsorBlock** | Auto-skip, show only, or ask |
+| 🎯 **DeArrow** | Cleaner titles and thumbnails |
+| 👎 **Return YouTube Dislike** | Estimated dislike count in the player |
 | 🎞️ **Codec control** | Pick H.264 / VP9 / AV1 to stop playback freezes |
 | 🖥️ **Up to 4K** | Choose your default resolution |
 | ⚡ **0.25x – 3x speed** | Set a default playback speed |
-| 🔄 **Auto update** | Download and install new versions right on your TV |
+| 🔄 **Auto update** | See what's new, then download and install on your TV. Stable or beta channel |
+| 🛡️ **Resilient** | Offline screen and automatic crash recovery |
 | 🪶 **Lightweight** | A lean, optimized and shrunk (R8) APK |
 
 ---
@@ -96,6 +98,7 @@ Quick demo: <img src="assets/demo.gif" alt="Demo" width="100%">
 | Ad-free viewing | 💳 Premium | ✅ |
 | SponsorBlock | ❌ | ✅ |
 | DeArrow | ❌ | ✅ |
+| Dislike count | ❌ | ✅ |
 | Codec choice | ❌ | ✅ |
 | YouTube TV interface | ✅ | ✅ |
 | Install from a store | ✅ | ❌ |
@@ -126,7 +129,11 @@ Tap a heading to expand it.
 
 <br>
 
-Automatically skips segments from the community database and shows colored markers on the progress bar.
+Manages segments from the community database and shows colored markers on the progress bar. It has three modes:
+
+- **Auto-skip** (default)
+- **Show on the bar only**
+- **Ask:** a notification appears when a segment starts, and you press **OK** to skip it
 
 | Category | Default |
 |---|:---:|
@@ -138,6 +145,7 @@ Automatically skips segments from the community database and shows colored marke
 | 👀 Preview / recap | ❌ |
 | 🎵 Non-music section | ❌ |
 | 🧱 Filler | ❌ |
+| ⭐ Highlight | ✅ marker only |
 
 A small notification appears when a segment is skipped. You can turn it off.
 
@@ -148,7 +156,21 @@ A small notification appears when a segment is skipped. You can turn it off.
 
 <br>
 
-Fetches community-submitted titles to tone down exaggerated and clickbait titles. Off by default.
+Fetches community-submitted titles to tone down exaggerated and clickbait titles.
+
+- **Title cleanup**
+- **DeArrow thumbnails:** uses the cleaner thumbnail and falls back to the original if it fails to load
+
+Both are off by default.
+
+</details>
+
+<details>
+<summary><b>👎 Return YouTube Dislike</b></summary>
+
+<br>
+
+Shows the estimated dislike count in the top right while the player controls are visible. On by default. The video ID is sent to the [Return YouTube Dislike](https://returnyoutubedislike.com) service.
 
 </details>
 
@@ -161,6 +183,7 @@ Fetches community-submitted titles to tone down exaggerated and clickbait titles
 - **Codec preference:** Auto, H.264 / AVC (smoothest), VP9 (balanced), AV1 (newer devices)
 - **Playback speed:** 0.25x, 0.5x, 0.75x, 1x, 1.25x, 1.5x, 1.75x, 2x, 2.5x, 3x
 - **Video loop:** Restarts the video when it ends
+- **Audio normalization:** evens out sudden loud spikes (off by default)
 - **Hide end screen cards**
 - Press **OK** on the player's "Speed" row to quickly cycle the speed
 - A soft gradient layer improves readability while the controls are visible
@@ -185,7 +208,7 @@ Fetches community-submitted titles to tone down exaggerated and clickbait titles
 <br>
 
 - HD (high resolution) video thumbnails
-- Hide Shorts shelves
+- Hide Shorts, live and Mix shelves (live and Mix shelves are detected by their title)
 - Clock overlay
 - Screen dimmer: 0%, 15, 30, 45, 60, 70
 - Light animation mode (for low-end devices)
@@ -200,8 +223,10 @@ Fetches community-submitted titles to tone down exaggerated and clickbait titles
 
 - **Device identity:** Android TV Chrome, Samsung Tizen, LG webOS or the default WebView. This only changes the identity reported to YouTube, it does not make the app run on Samsung/LG TVs
 - **Sleep timer:** closes the app after 15, 30, 60 or 90 minutes
+- **Close after video ends:** closes the app when the current video finishes
 - Clear cache and reload the page
 - Reset all settings in one step
+- Export settings to a JSON file and restore them
 - Sign out of your account
 
 </details>
@@ -215,6 +240,8 @@ Fetches community-submitted titles to tone down exaggerated and clickbait titles
 - Downloads it on the TV with a progress indicator
 - Opens the installer as soon as the download finishes
 - Old APK files are cleaned up automatically
+- The update dialog shows **What's new** from the release notes
+- Choose the **Stable** or **Beta** channel. Beta looks for the latest release, including pre-releases
 - You can turn off the launch check and update manually instead
 
 </details>
@@ -226,8 +253,10 @@ Fetches community-submitted titles to tone down exaggerated and clickbait titles
 
 - Shows up in the Android TV launcher (Leanback) with its own banner
 - No touchscreen needed, it is controlled entirely with the remote
-- Landscape, full screen, and the display stays on
-- Settings are also added to YouTube TV's own settings as a **LiteTube** category
+- Runs in landscape and full screen. The display is kept on only while a video is playing
+- If the connection drops, an **Offline** dialog with a **Retry** button appears. If the player crashes, it is rebuilt automatically and returns to where you were
+- The WebView can only visit YouTube and Google domains. The LiteTube bridge only works on `youtube.com` pages
+- All settings live in YouTube TV's **Settings** screen under a **LiteTube** category. The quick panel opened with the remote's **Menu** key holds the basic settings
 
 </details>
 
@@ -269,7 +298,7 @@ The table is based on the app's requirements (Android 7.0+). If you've tried it 
    ```
    github.com/hasanbkaylan/LiteTube-TV/releases/latest
    ```
-4. Download and install the latest **`LiteTubeTV-v1.12.xxx.apk`**
+4. Download and install the latest **`LiteTubeTV-v….apk`**
 
 ### 2️⃣ With a USB drive
 
@@ -281,7 +310,7 @@ The table is based on the app's requirements (Android 7.0+). If you've tried it 
 
 ```bash
 adb connect YOUR_TV_IP:5555
-adb install LiteTubeTV-v1.12.xxx.apk
+adb install LiteTubeTV-v1.13.0.apk
 ```
 
 ### 📷 Quick share
@@ -301,6 +330,8 @@ The app finds new versions on its own and asks before installing. To try it manu
 
 The first time, your TV may ask for the **install unknown apps** permission.
 
+The update dialog shows the new version's notes. To try beta releases, set **Settings → LiteTube → Update Channel** to **Beta**.
+
 </details>
 
 ---
@@ -309,9 +340,10 @@ The first time, your TV may ask for the **install unknown apps** permission.
 
 | Key | Action |
 |---|---|
-| **Menu / Settings / Info** | Open or close the LiteTube settings panel |
-| **Yellow / Blue / Bookmark** | Open the LiteTube settings panel |
+| **Menu / Settings / Info** | Open or close the LiteTube quick settings panel |
+| **Yellow / Blue / Bookmark** | Open the LiteTube quick settings panel |
 | **OK** (on the player's *Speed* row) | Cycle playback speed |
+| **OK** (SponsorBlock *Ask* mode) | Skip the segment in the notification |
 | **Back** | Go back one step, or up one level in the panel |
 | **D-pad** | Navigate |
 
@@ -326,13 +358,14 @@ flowchart TD
     A["📱 Android TV app<br/>Kotlin + WebView"] --> B["🌐 youtube.com/tv"]
     A --> C["💉 tvtube.js<br/>injected at page start"]
     C --> D["🧹 Ad and Shorts<br/>response cleanup"]
-    C --> E["⏭️ SponsorBlock<br/>DeArrow"]
+    C --> E["⏭️ SponsorBlock · DeArrow<br/>👎 Return YouTube Dislike"]
     C --> F["🎛️ Quality · Codec<br/>Speed · Subtitles"]
 ```
 
 - Settings are added to YouTube TV's own settings screen as a native-looking category
 - Settings are stored on the device and are never written to your account
 - Codec preference filters the formats the browser reports as supported, which reduces freezes
+- The WebView can only visit YouTube and Google domains. The LiteTube bridge only works on `youtube.com` pages
 
 ---
 
@@ -342,10 +375,15 @@ You don't need to set anything up on your computer. **GitHub Actions** produces 
 
 1. **Fork** the repository
 2. Open the **Actions** tab and pick the *Build LiteTube TV APK* workflow
-3. Press **Run workflow**
-4. When it finishes, the APK is available under **Releases** and in the workflow artifacts
+3. Press **Run workflow**. The APK is available in the workflow's **Artifacts**
+4. To publish an official release, push a tag:
+   ```bash
+   git tag v1.13.0
+   git push origin v1.13.0
+   ```
+   The APK is attached to **Releases** automatically. The version number is taken from the tag
 
-Pushing a tag that starts with `v`, or pushing to `main`, also starts a build.
+Pushes to `main` also build, but they **don't publish a release**. Changes to `.md` files, `assets/` and the issue templates don't trigger a build.
 
 | | |
 |---|---|
@@ -367,17 +405,21 @@ Pushing a tag that starts with `v`, or pushing to `main`, also starts a build.
 - [x] Codec, quality and speed control
 - [x] Subtitle settings
 - [x] Auto updater
+- [x] Return YouTube Dislike
+- [x] SponsorBlock modes: skip, show, ask
+- [x] DeArrow thumbnails
+- [x] "What's new" in the update dialog
+- [x] Stable / beta update channel
+- [x] Settings export/import
+- [x] Offline screen and crash recovery
+- [x] Domain restriction and bridge protection
+- [x] Screen kept on only during playback
 
 **🔜 Planned**
 
 - [ ] English interface and automatic language selection
-- [ ] "What's new" in the update dialog
-- [ ] Settings profiles and export/import
-- [ ] Offline screen and crash recovery
-- [ ] Return YouTube Dislike
-- [ ] "Ask / show only" mode for SponsorBlock
-- [ ] DeArrow thumbnails
-- [ ] Stable / beta update channel
+- [ ] Settings profiles ("Low-end device", "Maximum quality")
+- [ ] Undo for SponsorBlock skips
 
 See [CHANGELOG.md](CHANGELOG.md) and the [Releases](https://github.com/hasanbkaylan/LiteTube-TV/releases) page for all changes. Got an idea? Open a [feature request](https://github.com/hasanbkaylan/LiteTube-TV/issues/new/choose).
 
@@ -391,6 +433,31 @@ See [CHANGELOG.md](CHANGELOG.md) and the [Releases](https://github.com/hasanbkay
 <br>
 
 No. Samsung (Tizen) and LG (webOS) TVs don't run Android, so an APK can't be installed. You can plug an Android TV / Google TV stick (for example Chromecast with Google TV or Mi TV Stick) into your TV's HDMI port and use it there.
+
+</details>
+
+<details>
+<summary><b>Where do I find the settings?</b></summary>
+
+<br>
+
+Open the **LiteTube** category on YouTube TV's **Settings** (gear) screen. The quick panel opened with the remote's **Menu** key holds the basic settings.
+
+</details>
+
+<details>
+<summary><b>How do I move my settings to another TV?</b></summary>
+
+<br>
+
+Back them up with **LiteTube → Export Settings (JSON)**. The file is saved to `Android/data/com.litetubetv/files/litetube-settings.json`. Copy it to the same folder on the new TV and choose **Import Settings (JSON)**.
+
+To move it with ADB:
+
+```bash
+adb pull /sdcard/Android/data/com.litetubetv/files/litetube-settings.json
+adb push litetube-settings.json /sdcard/Android/data/com.litetubetv/files/
+```
 
 </details>
 
@@ -447,6 +514,8 @@ YouTube changes its interface from time to time. If you run into trouble, update
 - The app's network requests are limited to:
   - `youtube.com`: the YouTube TV interface
   - `sponsor.ajay.app`: SponsorBlock and DeArrow data (the video ID is sent)
+  - `dearrow-thumb.ajay.app`: DeArrow thumbnails (when enabled)
+  - `returnyoutubedislikeapi.com`: dislike counts (when enabled, the video ID is sent)
   - `api.github.com`: update checks
 - Your settings stay on your device only
 
@@ -463,6 +532,7 @@ Ad blocking and similar features may conflict with YouTube's Terms of Service. Y
 ## 🙏 Credits
 
 - [SponsorBlock](https://sponsor.ajay.app) and [DeArrow](https://dearrow.ajay.app) by Ajay Ramachandran and the community
+- The [Return YouTube Dislike](https://returnyoutubedislike.com) project and its volunteers
 - The teams behind the YouTube TV interface and its playback stack
 - Everyone who tests, reports bugs and shares ideas
 
