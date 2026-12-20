@@ -1,4 +1,4 @@
-name: Build LiteTube TV APK v1.2
+name: Build LiteTube TV APK v1.3
 
 on:
   push:
@@ -73,7 +73,7 @@ jobs:
                   minSdk = 24
                   targetSdk = 34
                   versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
-                  versionName = "1.2.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
+                  versionName = "1.3.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
               }
 
               signingConfigs {
@@ -89,10 +89,7 @@ jobs:
                   release {
                       isMinifyEnabled = true
                       isShrinkResources = true
-                      proguardFiles(
-                          getDefaultProguardFile("proguard-android-optimize.txt"),
-                          "proguard-rules.pro"
-                      )
+                      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
                       signingConfig = signingConfigs.getByName("fixedRelease")
                   }
               }
@@ -128,13 +125,10 @@ jobs:
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
               <uses-permission android:name="android.permission.WAKE_LOCK" />
+              <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
-              <uses-feature
-                  android:name="android.software.leanback"
-                  android:required="false" />
-              <uses-feature
-                  android:name="android.hardware.touchscreen"
-                  android:required="false" />
+              <uses-feature android:name="android.software.leanback" android:required="false" />
+              <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
               <application
                   android:allowBackup="false"
@@ -145,6 +139,16 @@ jobs:
                   android:supportsRtl="true"
                   android:theme="@style/Theme.LiteTubeTV"
                   android:usesCleartextTraffic="false">
+
+                  <provider
+                      android:name="androidx.core.content.FileProvider"
+                      android:authorities="${applicationId}.fileprovider"
+                      android:exported="false"
+                      android:grantUriPermissions="true">
+                      <meta-data
+                          android:name="android.support.FILE_PROVIDER_PATHS"
+                          android:resource="@xml/file_paths" />
+                  </provider>
 
                   <activity
                       android:name=".MainActivity"
@@ -160,6 +164,13 @@ jobs:
                   </activity>
               </application>
           </manifest>
+          LITETUBE_EOF
+          mkdir -p "app/src/main/res/xml"
+          cat << 'LITETUBE_EOF' > "app/src/main/res/xml/file_paths.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <paths>
+              <external-files-path name="updates" path="Download/" />
+          </paths>
           LITETUBE_EOF
           mkdir -p "app/src/main/res/values"
           cat << 'LITETUBE_EOF' > "app/src/main/res/values/strings.xml"
@@ -220,7 +231,7 @@ jobs:
           mkdir -p "app/src/main/assets"
           cat << 'LITETUBE_EOF' > "app/src/main/assets/tvtube.js"
           /*
-           * LiteTube TV v1.2 - Yerel Userscript + TizenTube Tarzı Native Ayarlar Paneli
+           * LiteTube TV v1.3 - Yerel Userscript + Guaranteed Native Button + TizenTube Drawer
            */
           (function () {
             "use strict";
@@ -248,6 +259,7 @@ jobs:
               hideEndCards: true,
               reduceAnimations: true,
               toastNotify: true,
+              autoCheckUpdates: true,
               defaultQuality: "auto",
               playbackSpeed: 1.0,
               autoLoop: false,
@@ -255,9 +267,7 @@ jobs:
               subtitleSize: "normal"
             };
 
-            function getBridge() {
-              return window.LiteTubeBridge || null;
-            }
+            function getBridge() { return window.LiteTubeBridge || null; }
 
             function readCfg() {
               try {
@@ -274,9 +284,7 @@ jobs:
             function saveCfg() {
               try {
                 const b = getBridge();
-                if (b && b.saveConfigJson) {
-                  b.saveConfigJson(JSON.stringify(cfg));
-                }
+                if (b && b.saveConfigJson) b.saveConfigJson(JSON.stringify(cfg));
               } catch (_) {}
               applyStyles();
               applyVideoSettings(true);
@@ -286,8 +294,7 @@ jobs:
 
             window.__updateLiteTubeConfig = function (json, silent) {
               try {
-                const p = typeof json === "string" ? JSON.parse(json) : json;
-                cfg = Object.assign({}, DEFAULT_CFG, p);
+                cfg = Object.assign({}, DEFAULT_CFG, typeof json === "string" ? JSON.parse(json) : json);
                 applyStyles();
                 applyVideoSettings(true);
                 applyQuality(true);
@@ -296,7 +303,7 @@ jobs:
               } catch (_) {}
             };
 
-            // ---------------- Toast Bildirimi ----------------
+            // ---------------- Toast ----------------
             let toastEl = null;
             let toastTimer = null;
             function showToast(msg) {
@@ -314,9 +321,7 @@ jobs:
               toastEl.textContent = msg;
               toastEl.style.opacity = "1";
               clearTimeout(toastTimer);
-              toastTimer = setTimeout(function () {
-                if (toastEl) toastEl.style.opacity = "0";
-              }, 1800);
+              toastTimer = setTimeout(function () { if (toastEl) toastEl.style.opacity = "0"; }, 1800);
             }
 
             // ---------------- CSS & Hızlandırma ----------------
@@ -345,9 +350,7 @@ jobs:
                 r.push(".ytp-ce-element,.ytlr-endscreen-renderer{display:none!important;}");
               }
               if (cfg.reduceAnimations) {
-                r.push(
-                  "ytlr-tile-renderer,ytlr-button-renderer{transition-duration:0.06s!important;box-shadow:none!important;}"
-                );
+                r.push("ytlr-tile-renderer,ytlr-button-renderer{transition-duration:0.05s!important;box-shadow:none!important;}");
               }
               if (cfg.subtitleSize === "small") {
                 r.push(".ytp-caption-segment{font-size:0.8em!important;}");
@@ -355,6 +358,94 @@ jobs:
                 r.push(".ytp-caption-segment{font-size:1.35em!important;}");
               }
               st.textContent = r.join("\n");
+            }
+
+            // ---------------- Guaranteed Native Button Anchored Below "Ayarlar" ----------------
+            // YouTube TV'nin DOM yapısından bağımsız olarak sol menüdeki "Ayarlar"/"Settings"
+            // yazısının koordinatını bulur ve tam ALTINA native görünümlü LiteTube satırını yerleştirir.
+            // Video oynarken sol menü kapandığı için otomatik olarak gizlenir!
+            let navPill = null;
+
+            function findSettingsAnchor() {
+              const targets = ["Ayarlar", "Settings"];
+              const w = window.innerWidth || 1280;
+              const h = window.innerHeight || 720;
+
+              // Sol taraftaki (ekranın %42'sinin içindeki) yaprak text elementlerini tara
+              const all = document.querySelectorAll("div, span, yt-formatted-string, a, button");
+              for (let i = 0; i < all.length; i++) {
+                const el = all[i];
+                if (el.id === "lt-nav-pill" || el.closest("#lt-overlay") || el.closest("#lt-nav-pill")) continue;
+                if (el.children.length > 0) continue;
+                const t = (el.textContent || "").trim();
+                if (targets.indexOf(t) === -1) continue;
+                const rect = el.getBoundingClientRect();
+                if (rect.width < 20 || rect.height < 10) continue;
+                // Sol menüdeki "Ayarlar" genellikle ekranın alt yarısında ve sol taraftadır
+                if (rect.left >= 0 && rect.left < w * 0.35 && rect.top > h * 0.45 && rect.bottom < h - 4) {
+                  return rect;
+                }
+              }
+              return null;
+            }
+
+            function ensureNavPill() {
+              if (navPill) return navPill;
+              if (!document.body) return null;
+              navPill = document.createElement("div");
+              navPill.id = "lt-nav-pill";
+              navPill.innerHTML =
+                '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0">' +
+                '<circle cx="12" cy="12" r="3"/>' +
+                '<path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1-2 2-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V20h-2.8v-.2a1.6 1.6 0 00-1-1.5 1.6 1.6 0 00-1.8.3l-.1.1-2-2 .1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H4v-2.8h.2a1.6 1.6 0 001.5-1 1.6 1.6 0 00-.3-1.8l-.1-.1 2-2 .1.1a1.6 1.6 0 001.8.3h.1a1.6 1.6 0 001-1.5V4h2.8v.2a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1 2 2-.1.1a1.6 1.6 0 00-.3 1.8v.1a1.6 1.6 0 001.5 1h.2v2.8h-.2a1.6 1.6 0 00-1.5 1z"/>' +
+                '</svg>' +
+                '<span>LiteTube Ayarları</span>';
+              navPill.style.cssText =
+                "position:fixed;z-index:2147483600;display:none;align-items:center;gap:16px;" +
+                "padding:8px 18px;border-radius:999px;background:rgba(255,255,255,0.10);" +
+                "color:#f1f1f1;font:600 18px Roboto,Arial,sans-serif;cursor:pointer;" +
+                "border:1px solid rgba(255,255,255,0.14);box-sizing:border-box;" +
+                "transition:background .12s,color .12s;white-space:nowrap;";
+              navPill.addEventListener("mouseenter", function () {
+                navPill.style.background = "#ffffff";
+                navPill.style.color = "#0f0f14";
+              });
+              navPill.addEventListener("mouseleave", function () {
+                navPill.style.background = "rgba(255,255,255,0.10)";
+                navPill.style.color = "#f1f1f1";
+              });
+              navPill.addEventListener("click", function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                openDrawer();
+              });
+              document.body.appendChild(navPill);
+              return navPill;
+            }
+
+            function updateNavPillPosition() {
+              const pill = ensureNavPill();
+              if (!pill) return;
+              if (drawerOpen) {
+                pill.style.display = "none";
+                return;
+              }
+              const anchor = findSettingsAnchor();
+              if (!anchor) {
+                pill.style.display = "none";
+                return;
+              }
+              const h = window.innerHeight || 720;
+              const targetTop = anchor.bottom + 8;
+              const leftPos = Math.max(12, anchor.left - 34);
+              // Alt kenara sığıyorsa tam Ayarlar'ın altına, sığmıyorsa hemen üstüne yerleştir
+              if (targetTop + 42 < h) {
+                pill.style.top = Math.round(targetTop) + "px";
+              } else {
+                pill.style.top = Math.round(Math.max(12, anchor.top - 48)) + "px";
+              }
+              pill.style.left = Math.round(leftPos) + "px";
+              pill.style.display = "flex";
             }
 
             // ---------------- Reklam Engelleme ----------------
@@ -390,7 +481,7 @@ jobs:
               }
             }
 
-            // ---------------- Oynatıcı: Hız / Döngü / Varsayılan Kalite / Altyazı ----------------
+            // ---------------- Oynatıcı ----------------
             let lastQualityVid = null;
 
             function applyVideoSettings(force) {
@@ -403,9 +494,7 @@ jobs:
               if ((force || target !== 1.0) && Math.abs(video.playbackRate - target) > 0.05) {
                 video.playbackRate = target;
               }
-              if (video.loop !== !!cfg.autoLoop) {
-                video.loop = !!cfg.autoLoop;
-              }
+              if (video.loop !== !!cfg.autoLoop) video.loop = !!cfg.autoLoop;
             }
 
             function applyQuality(force) {
@@ -413,7 +502,6 @@ jobs:
               const vid = getVideoId();
               if (!vid) return;
               if (!force && vid === lastQualityVid) return;
-
               try {
                 const player = document.querySelector(".html5-video-player");
                 if (player) {
@@ -443,7 +531,7 @@ jobs:
               } catch (_) {}
             }
 
-            // ---------------- Video ID, SponsorBlock, DeArrow ----------------
+            // ---------------- SponsorBlock & DeArrow ----------------
             function getVideoId() {
               const m = location.href.match(/[?&]v=([a-zA-Z0-9_-]{11})/) || location.href.match(/\/watch\/([a-zA-Z0-9_-]{11})/);
               return m ? m[1] : null;
@@ -483,10 +571,8 @@ jobs:
               if (!cats.length) return;
               try {
                 const r = await fetch(
-                  "https://sponsor.ajay.app/api/skipSegments?videoID=" +
-                    encodeURIComponent(vid) +
-                    "&categories=" +
-                    encodeURIComponent(JSON.stringify(cats))
+                  "https://sponsor.ajay.app/api/skipSegments?videoID=" + encodeURIComponent(vid) +
+                  "&categories=" + encodeURIComponent(JSON.stringify(cats))
                 );
                 if (r.ok) {
                   const d = await r.json();
@@ -527,53 +613,7 @@ jobs:
               } catch (_) {}
             }
 
-            // ---------------- Native YouTube TV "Ayarlar" Menüsüne Entegre Satır ----------------
-            // Fotoğraftaki TizenTube Ayarları gibi YouTube'un kendi Ayarlar ekranına yerleşir.
-            function injectIntoNativeSettings() {
-              if (document.getElementById("lt-native-settings-item")) return;
-              const lists = document.querySelectorAll("ytlr-settings-list-renderer, ytlr-vertical-list-renderer, [role='list']");
-              for (let i = 0; i < lists.length; i++) {
-                const container = lists[i];
-                const txt = (container.textContent || "");
-                if (
-                  txt.indexOf("YouTube Premium") !== -1 ||
-                  txt.indexOf("Önizlemeler") !== -1 ||
-                  txt.indexOf("Kısıtlı mod") !== -1 ||
-                  txt.indexOf("Previews") !== -1 ||
-                  txt.indexOf("Restricted Mode") !== -1
-                ) {
-                  const row = document.createElement("div");
-                  row.id = "lt-native-settings-item";
-                  row.tabIndex = 0;
-                  row.textContent = "LiteTube Ayarları";
-                  row.style.cssText =
-                    "display:flex;align-items:center;padding:18px 28px;margin:6px 0 12px 0;" +
-                    "border-radius:14px;background:rgba(255,255,255,0.12);color:#fff;" +
-                    "font:600 22px Roboto,Arial,sans-serif;cursor:pointer;outline:none;" +
-                    "transition:background .12s,color .12s;";
-                  row.addEventListener("focus", function () {
-                    row.style.background = "#ffffff";
-                    row.style.color = "#0f0f14";
-                  });
-                  row.addEventListener("blur", function () {
-                    row.style.background = "rgba(255,255,255,0.12)";
-                    row.style.color = "#ffffff";
-                  });
-                  row.addEventListener("click", openDrawer);
-                  row.addEventListener("keydown", function (e) {
-                    if (e.key === "Enter" || e.keyCode === 13) {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      openDrawer();
-                    }
-                  });
-                  container.insertBefore(row, container.firstChild);
-                  break;
-                }
-              }
-            }
-
-            // ---------------- TizenTube Tarzı Sağ Yan Ayarlar Çekmecesi ----------------
+            // ---------------- TizenTube Tarzı Sağ Ayarlar Çekmecesi ----------------
             const ICONS = {
               ad: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9 12h6M12 9v6"/></svg>',
               sb: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L4 6v6c0 5 3.5 9.5 8 10 4.5-.5 8-5 8-10V6l-8-4z"/><path d="M9 12l2 2 4-4"/></svg>',
@@ -583,7 +623,7 @@ jobs:
               ui: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
               zap: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>',
               gear: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1-2 2-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V20h-2.8v-.2a1.6 1.6 0 00-1-1.5 1.6 1.6 0 00-1.8.3l-.1.1-2-2 .1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H4v-2.8h.2a1.6 1.6 0 001.5-1 1.6 1.6 0 00-.3-1.8l-.1-.1 2-2 .1.1a1.6 1.6 0 001.8.3h.1a1.6 1.6 0 001-1.5V4h2.8v.2a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1 2 2-.1.1a1.6 1.6 0 00-.3 1.8v.1a1.6 1.6 0 001.5 1h.2v2.8h-.2a1.6 1.6 0 00-1.5 1z"/></svg>',
-              info: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>'
+              upd: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>'
             };
 
             let drawerEl = null;
@@ -596,26 +636,18 @@ jobs:
                 const b = getBridge();
                 if (b && b.getVersion) return b.getVersion();
               } catch (_) {}
-              return "1.2";
+              return "1.3";
             }
 
             function getMenus() {
-              const qLabels = {
-                auto: "Otomatik",
-                hd2160: "2160p (4K)",
-                hd1440: "1440p (2K)",
-                hd1080: "1080p (FHD)",
-                hd720: "720p (HD)",
-                large: "480p",
-                medium: "360p"
-              };
+              const qLabels = { auto: "Otomatik", hd2160: "2160p (4K)", hd1440: "1440p (2K)", hd1080: "1080p (FHD)", hd720: "720p (HD)", large: "480p", medium: "360p" };
               const subLabels = { off: "Kapalı", tr: "Türkçe", en: "İngilizce", auto: "Otomatik" };
               const szLabels = { small: "Küçük", normal: "Normal", large: "Büyük" };
 
               return {
                 main: {
                   title: "LiteTube Ayarları",
-                  subtitle: "Yerel & reklamsız özel TV sürümü",
+                  subtitle: "Sabit imzalı özel TV sürümü",
                   items: [
                     { icon: "ad", label: "Reklam Engelleme", type: "toggle", key: "adBlock" },
                     { icon: "sb", label: "SponsorBlock Ayarları", type: "sub", target: "sb" },
@@ -625,7 +657,17 @@ jobs:
                     { icon: "ui", label: "Kullanıcı Arayüzü Ayarları", type: "sub", target: "ui" },
                     { icon: "zap", label: "Performans & Hızlandırma", type: "sub", target: "perf" },
                     { icon: "gear", label: "Çeşitli Ayarlar", type: "sub", target: "misc" },
-                    { icon: "info", label: "LiteTube TV Sürümü", desc: "Geçerli sürüm: " + getAppVersion(), type: "info" }
+                    {
+                      icon: "upd",
+                      label: "Güncellemeleri Kontrol Et",
+                      desc: "Geçerli sürüm: v" + getAppVersion(),
+                      type: "action",
+                      onSelect: function () {
+                        closeDrawer();
+                        const b = getBridge();
+                        if (b && b.checkForUpdatesNow) b.checkForUpdatesNow();
+                      }
+                    }
                   ]
                 },
                 sb: {
@@ -646,13 +688,11 @@ jobs:
                 dearrow: {
                   title: "DeArrow Ayarları",
                   subtitle: "Tık tuzağı başlıkları sadeleştir",
-                  items: [
-                    { icon: "eye", label: "DeArrow Başlık Temizleme", type: "toggle", key: "deArrow" }
-                  ]
+                  items: [{ icon: "eye", label: "DeArrow Başlık Temizleme", type: "toggle", key: "deArrow" }]
                 },
                 player: {
                   title: "Video Oynatıcı Ayarları",
-                  subtitle: "Kalite, hız ve oynatma kontrolleri",
+                  subtitle: "Kalite, hız ve oynatma",
                   items: [
                     { icon: "play", label: "Varsayılan Video Kalitesi", desc: qLabels[cfg.defaultQuality] || "Otomatik", type: "sub", target: "quality" },
                     { icon: "play", label: "Varsayılan Oynatma Hızı", desc: cfg.playbackSpeed + "x", type: "sub", target: "speed" },
@@ -663,45 +703,15 @@ jobs:
                 quality: {
                   title: "Varsayılan Video Kalitesi",
                   subtitle: "Her video bu kalitede başlatılır",
-                  items: [
-                    ["auto", "Otomatik (YouTube)"],
-                    ["hd2160", "2160p (4K)"],
-                    ["hd1440", "1440p (2K)"],
-                    ["hd1080", "1080p (Full HD)"],
-                    ["hd720", "720p (HD)"],
-                    ["large", "480p"],
-                    ["medium", "360p"]
-                  ].map(function (p) {
-                    return {
-                      icon: "play",
-                      label: p[1],
-                      type: "choice",
-                      selected: cfg.defaultQuality === p[0],
-                      onSelect: function () {
-                        cfg.defaultQuality = p[0];
-                        saveCfg();
-                        showToast("Kalite: " + p[1]);
-                        renderDrawer();
-                      }
-                    };
+                  items: [["auto", "Otomatik (YouTube)"], ["hd2160", "2160p (4K)"], ["hd1440", "1440p (2K)"], ["hd1080", "1080p (Full HD)"], ["hd720", "720p (HD)"], ["large", "480p"], ["medium", "360p"]].map(function (p) {
+                    return { icon: "play", label: p[1], type: "choice", selected: cfg.defaultQuality === p[0], onSelect: function () { cfg.defaultQuality = p[0]; saveCfg(); showToast("Kalite: " + p[1]); renderDrawer(); } };
                   })
                 },
                 speed: {
                   title: "Oynatma Hızı",
                   subtitle: "Varsayılan video hızı",
                   items: [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5].map(function (s) {
-                    return {
-                      icon: "play",
-                      label: s + "x",
-                      type: "choice",
-                      selected: Math.abs(cfg.playbackSpeed - s) < 0.01,
-                      onSelect: function () {
-                        cfg.playbackSpeed = s;
-                        saveCfg();
-                        showToast("Hız: " + s + "x");
-                        renderDrawer();
-                      }
-                    };
+                    return { icon: "play", label: s + "x", type: "choice", selected: Math.abs(cfg.playbackSpeed - s) < 0.01, onSelect: function () { cfg.playbackSpeed = s; saveCfg(); showToast("Hız: " + s + "x"); renderDrawer(); } };
                   })
                 },
                 sub: {
@@ -714,46 +724,16 @@ jobs:
                 },
                 sublang: {
                   title: "Altyazı Dili",
-                  subtitle: "Seçili dil otomatik yüklenir",
-                  items: [
-                    ["off", "Kapalı"],
-                    ["tr", "Türkçe"],
-                    ["en", "İngilizce"],
-                    ["auto", "Otomatik"]
-                  ].map(function (p) {
-                    return {
-                      icon: "sub",
-                      label: p[1],
-                      type: "choice",
-                      selected: cfg.subtitleLang === p[0],
-                      onSelect: function () {
-                        cfg.subtitleLang = p[0];
-                        saveCfg();
-                        showToast("Altyazı: " + p[1]);
-                        renderDrawer();
-                      }
-                    };
+                  subtitle: "Otomatik yüklenecek dil",
+                  items: [["off", "Kapalı"], ["tr", "Türkçe"], ["en", "İngilizce"], ["auto", "Otomatik"]].map(function (p) {
+                    return { icon: "sub", label: p[1], type: "choice", selected: cfg.subtitleLang === p[0], onSelect: function () { cfg.subtitleLang = p[0]; saveCfg(); showToast("Altyazı: " + p[1]); renderDrawer(); } };
                   })
                 },
                 subsize: {
                   title: "Altyazı Boyutu",
                   subtitle: "Ekrandaki yazı boyutu",
-                  items: [
-                    ["small", "Küçük"],
-                    ["normal", "Normal"],
-                    ["large", "Büyük"]
-                  ].map(function (p) {
-                    return {
-                      icon: "sub",
-                      label: p[1],
-                      type: "choice",
-                      selected: cfg.subtitleSize === p[0],
-                      onSelect: function () {
-                        cfg.subtitleSize = p[0];
-                        saveCfg();
-                        renderDrawer();
-                      }
-                    };
+                  items: [["small", "Küçük"], ["normal", "Normal"], ["large", "Büyük"]].map(function (p) {
+                    return { icon: "sub", label: p[1], type: "choice", selected: cfg.subtitleSize === p[0], onSelect: function () { cfg.subtitleSize = p[0]; saveCfg(); renderDrawer(); } };
                   })
                 },
                 ui: {
@@ -763,96 +743,28 @@ jobs:
                     { icon: "ui", label: "OLED Gerçek Siyah", type: "toggle", key: "oledBlack" },
                     { icon: "ui", label: "Shorts Gizle", type: "toggle", key: "hideShorts" },
                     { icon: "ui", label: "Bildirim Balonları", type: "toggle", key: "toastNotify" },
-                    {
-                      icon: "ui",
-                      label: "Köşe Saat Göstergesi",
-                      desc: "Aç / Kapat",
-                      type: "action",
-                      onSelect: function () {
-                        const b = getBridge();
-                        if (b && b.toggleClock) b.toggleClock();
-                        showToast("Saat ayarı değiştirildi");
-                      }
-                    },
-                    {
-                      icon: "ui",
-                      label: "Ekran Karartma",
-                      desc: "Seçmek için tıkla",
-                      type: "action",
-                      onSelect: function () {
-                        const b = getBridge();
-                        if (b && b.openDimmerDialog) b.openDimmerDialog();
-                      }
-                    }
+                    { icon: "ui", label: "Açılışta Güncelleme Kontrolü", type: "toggle", key: "autoCheckUpdates" },
+                    { icon: "ui", label: "Köşe Saat Göstergesi", desc: "Aç / Kapat", type: "action", onSelect: function () { const b = getBridge(); if (b && b.toggleClock) b.toggleClock(); } },
+                    { icon: "ui", label: "Ekran Karartma", type: "action", onSelect: function () { const b = getBridge(); if (b && b.openDimmerDialog) b.openDimmerDialog(); } }
                   ]
                 },
                 perf: {
                   title: "Performans & Hızlandırma",
-                  subtitle: "Düşük donanımlı TV'ler için",
+                  subtitle: "Akıcı ve hızlı oynatma",
                   items: [
-                    { icon: "zap", label: "Hafif Animasyon Modu", desc: "Ağır gölge & geçişleri kapat", type: "toggle", key: "reduceAnimations" },
-                    {
-                      icon: "zap",
-                      label: "Sayfayı Yenile",
-                      type: "action",
-                      onSelect: function () {
-                        closeDrawer();
-                        location.reload();
-                      }
-                    },
-                    {
-                      icon: "zap",
-                      label: "Önbelleği Temizle",
-                      type: "action",
-                      onSelect: function () {
-                        const b = getBridge();
-                        if (b && b.clearCacheOnly) b.clearCacheOnly();
-                        showToast("Önbellek temizlendi");
-                      }
-                    }
+                    { icon: "zap", label: "Hafif Animasyon Modu", desc: "Gölge ve uzun geçişleri kapat", type: "toggle", key: "reduceAnimations" },
+                    { icon: "zap", label: "Sayfayı Yenile", type: "action", onSelect: function () { closeDrawer(); location.reload(); } },
+                    { icon: "zap", label: "Önbelleği Temizle", type: "action", onSelect: function () { const b = getBridge(); if (b && b.clearCacheOnly) b.clearCacheOnly(); showToast("Önbellek temizlendi"); } }
                   ]
                 },
                 misc: {
                   title: "Çeşitli Ayarlar",
-                  subtitle: "Cihaz kimliği, başlangıç ve uyku",
+                  subtitle: "Cihaz kimliği, başlangıç, uyku",
                   items: [
-                    {
-                      icon: "gear",
-                      label: "Cihaz Kimliği (User-Agent)",
-                      desc: "Bot ekranı için profil değiştir",
-                      type: "action",
-                      onSelect: function () {
-                        const b = getBridge();
-                        if (b && b.openUserAgentDialog) b.openUserAgentDialog();
-                      }
-                    },
-                    {
-                      icon: "gear",
-                      label: "Başlangıç Sayfası",
-                      type: "action",
-                      onSelect: function () {
-                        const b = getBridge();
-                        if (b && b.openStartPageDialog) b.openStartPageDialog();
-                      }
-                    },
-                    {
-                      icon: "gear",
-                      label: "Uyku Zamanlayıcısı",
-                      type: "action",
-                      onSelect: function () {
-                        const b = getBridge();
-                        if (b && b.openSleepTimerDialog) b.openSleepTimerDialog();
-                      }
-                    },
-                    {
-                      icon: "gear",
-                      label: "Çıkış Yap (Çerezleri Sil)",
-                      type: "action",
-                      onSelect: function () {
-                        const b = getBridge();
-                        if (b && b.logoutAndClear) b.logoutAndClear();
-                      }
-                    }
+                    { icon: "gear", label: "Cihaz Kimliği (User-Agent)", type: "action", onSelect: function () { const b = getBridge(); if (b && b.openUserAgentDialog) b.openUserAgentDialog(); } },
+                    { icon: "gear", label: "Başlangıç Sayfası", type: "action", onSelect: function () { const b = getBridge(); if (b && b.openStartPageDialog) b.openStartPageDialog(); } },
+                    { icon: "gear", label: "Uyku Zamanlayıcısı", type: "action", onSelect: function () { const b = getBridge(); if (b && b.openSleepTimerDialog) b.openSleepTimerDialog(); } },
+                    { icon: "gear", label: "Çıkış Yap (Çerezleri Sil)", type: "action", onSelect: function () { const b = getBridge(); if (b && b.logoutAndClear) b.logoutAndClear(); } }
                   ]
                 }
               };
@@ -863,8 +775,8 @@ jobs:
               const style = document.createElement("style");
               style.id = "lt-drawer-style";
               style.textContent =
-                "#lt-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:2147483640;display:none;align-items:center;justify-content:flex-end;padding:24px;}" +
-                "#lt-drawer{width:410px;max-width:92vw;max-height:92vh;background:rgba(28,28,40,0.96);backdrop-filter:blur(18px);" +
+                "#lt-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.48);z-index:2147483645;display:none;align-items:center;justify-content:flex-end;padding:24px;}" +
+                "#lt-drawer{width:410px;max-width:92vw;max-height:92vh;background:rgba(28,28,40,0.97);backdrop-filter:blur(18px);" +
                 "border:1px solid rgba(255,255,255,0.12);border-radius:26px;padding:26px 22px;box-sizing:border-box;" +
                 "display:flex;flex-direction:column;font-family:Roboto,Arial,sans-serif;color:#fff;overflow:hidden;}" +
                 "#lt-drawer-title{font-size:26px;font-weight:700;margin:0 0 4px 4px;}" +
@@ -885,15 +797,8 @@ jobs:
 
               drawerEl = document.createElement("div");
               drawerEl.id = "lt-overlay";
-              drawerEl.innerHTML =
-                '<div id="lt-drawer">' +
-                '<div id="lt-drawer-title"></div>' +
-                '<div id="lt-drawer-sub"></div>' +
-                '<div id="lt-drawer-list"></div>' +
-                "</div>";
-              drawerEl.addEventListener("click", function (e) {
-                if (e.target === drawerEl) closeDrawer();
-              });
+              drawerEl.innerHTML = '<div id="lt-drawer"><div id="lt-drawer-title"></div><div id="lt-drawer-sub"></div><div id="lt-drawer-list"></div></div>';
+              drawerEl.addEventListener("click", function (e) { if (e.target === drawerEl) closeDrawer(); });
               document.body.appendChild(drawerEl);
             }
 
@@ -914,11 +819,9 @@ jobs:
               menu.items.forEach(function (item, idx) {
                 const row = document.createElement("div");
                 row.className = "lt-row" + (idx === focusIndex ? " focused" : "");
-
                 const icon = document.createElement("div");
                 icon.className = "lt-row-icon";
                 icon.innerHTML = ICONS[item.icon] || ICONS.gear;
-
                 const text = document.createElement("div");
                 text.className = "lt-row-text";
                 const lbl = document.createElement("div");
@@ -931,7 +834,6 @@ jobs:
                   d.textContent = item.desc;
                   text.appendChild(d);
                 }
-
                 const end = document.createElement("div");
                 end.className = "lt-row-end";
                 if (item.type === "toggle") {
@@ -944,21 +846,15 @@ jobs:
                 } else if (item.type === "sub" || item.type === "action") {
                   end.textContent = "›";
                 }
-
                 row.appendChild(icon);
                 row.appendChild(text);
                 row.appendChild(end);
-                row.addEventListener("click", function () {
-                  focusIndex = idx;
-                  activateItem(item);
-                });
+                row.addEventListener("click", function () { focusIndex = idx; activateItem(item); });
                 list.appendChild(row);
               });
 
               const focused = list.querySelector(".lt-row.focused");
-              if (focused && focused.scrollIntoView) {
-                focused.scrollIntoView({ block: "nearest" });
-              }
+              if (focused && focused.scrollIntoView) focused.scrollIntoView({ block: "nearest" });
             }
 
             function activateItem(item) {
@@ -983,13 +879,17 @@ jobs:
               menuStack = ["main"];
               focusIndex = 0;
               drawerEl.style.display = "flex";
+              updateNavPillPosition();
               renderDrawer();
+              try { const b = getBridge(); if (b && b.setDrawerState) b.setDrawerState(true); } catch (_) {}
             }
 
             function closeDrawer() {
               if (!drawerEl) return;
               drawerOpen = false;
               drawerEl.style.display = "none";
+              updateNavPillPosition();
+              try { const b = getBridge(); if (b && b.setDrawerState) b.setDrawerState(false); } catch (_) {}
             }
 
             window.__litetubeOpenSettings = openDrawer;
@@ -999,51 +899,31 @@ jobs:
               const menus = getMenus();
               const key = menuStack[menuStack.length - 1] || "main";
               const menu = menus[key] || menus.main;
-              if (action === "up") {
-                focusIndex = (focusIndex - 1 + menu.items.length) % menu.items.length;
-                renderDrawer();
-                return true;
-              }
-              if (action === "down") {
-                focusIndex = (focusIndex + 1) % menu.items.length;
-                renderDrawer();
-                return true;
-              }
-              if (action === "ok") {
-                activateItem(menu.items[focusIndex]);
-                return true;
-              }
+              if (action === "up") { focusIndex = (focusIndex - 1 + menu.items.length) % menu.items.length; renderDrawer(); return true; }
+              if (action === "down") { focusIndex = (focusIndex + 1) % menu.items.length; renderDrawer(); return true; }
+              if (action === "ok") { activateItem(menu.items[focusIndex]); return true; }
               if (action === "back") {
-                if (menuStack.length > 1) {
-                  menuStack.pop();
-                  focusIndex = 0;
-                  renderDrawer();
-                } else {
-                  closeDrawer();
-                }
+                if (menuStack.length > 1) { menuStack.pop(); focusIndex = 0; renderDrawer(); }
+                else { closeDrawer(); }
                 return true;
               }
               return false;
             };
 
             window.__litetubePressBack = function () {
-              if (drawerOpen) {
-                window.__litetubeDrawerKey("back");
-                return;
-              }
+              if (drawerOpen) { window.__litetubeDrawerKey("back"); return; }
               try {
-                const target = document.activeElement || document.body || document;
-                target.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", keyCode: 27, which: 27, bubbles: true, cancelable: true }));
-                target.dispatchEvent(new KeyboardEvent("keyup", { key: "Escape", code: "Escape", keyCode: 27, which: 27, bubbles: true, cancelable: true }));
+                const t = document.activeElement || document.body || document;
+                t.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", keyCode: 27, which: 27, bubbles: true, cancelable: true }));
+                t.dispatchEvent(new KeyboardEvent("keyup", { key: "Escape", code: "Escape", keyCode: 27, which: 27, bubbles: true, cancelable: true }));
               } catch (_) {}
             };
 
             applyStyles();
             setInterval(function () {
+              updateNavPillPosition();
               handleAds();
               applyVideoSettings(false);
-              injectIntoNativeSettings();
-
               const vid = getVideoId();
               if (vid && vid !== lastVideoId) {
                 lastVideoId = vid;
@@ -1054,7 +934,7 @@ jobs:
               }
               applyQuality(false);
               checkSponsorBlock();
-            }, 1200);
+            }, 900);
           })();
           LITETUBE_EOF
           mkdir -p "app/src/main/java/com/litetubetv"
@@ -1063,13 +943,18 @@ jobs:
 
           import android.annotation.SuppressLint
           import android.app.AlertDialog
+          import android.app.ProgressDialog
           import android.content.Context
+          import android.content.Intent
           import android.content.SharedPreferences
           import android.graphics.Color
+          import android.net.Uri
           import android.os.Build
           import android.os.Bundle
+          import android.os.Environment
           import android.os.Handler
           import android.os.Looper
+          import android.provider.Settings
           import android.view.Gravity
           import android.view.KeyEvent
           import android.view.View
@@ -1085,9 +970,15 @@ jobs:
           import android.webkit.WebViewClient
           import android.widget.FrameLayout
           import android.widget.TextView
+          import android.widget.Toast
           import androidx.appcompat.app.AppCompatActivity
+          import androidx.core.content.FileProvider
           import org.json.JSONObject
           import java.io.ByteArrayInputStream
+          import java.io.File
+          import java.io.FileOutputStream
+          import java.net.HttpURLConnection
+          import java.net.URL
           import java.text.SimpleDateFormat
           import java.util.Date
           import java.util.Locale
@@ -1115,6 +1006,8 @@ jobs:
               companion object {
                   private const val PREFS_NAME = "litetube_prefs"
                   private const val CONFIG_JSON_KEY = "config_json"
+                  private const val GITHUB_RELEASES_API =
+                      "https://api.github.com/repos/hasanbkaylan/LiteTube-TV/releases/latest"
 
                   private const val UA_WEBOS =
                       "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.5735.196 Safari/537.36 WebAppManager"
@@ -1137,6 +1030,9 @@ jobs:
 
                   prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                   cachedUserScript = assets.open("tvtube.js").bufferedReader().use { it.readText() }
+
+                  // Önceki güncellemeden kalan APK dosyalarını otomatik temizle
+                  cleanupOldApkFiles()
 
                   rootLayout = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
 
@@ -1181,6 +1077,184 @@ jobs:
                   setContentView(rootLayout)
                   applyVisualOverlays()
                   webView.loadUrl(getStartUrl())
+
+                  // Otomatik güncelleme kontrolü (açıksa arka planda sessizce kontrol eder)
+                  if (isAutoUpdateEnabled()) {
+                      handler.postDelayed({ checkForUpdates(manual = false) }, 3500L)
+                  }
+              }
+
+              private fun cleanupOldApkFiles() {
+                  try {
+                      val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: return
+                      dir.listFiles()?.forEach { file ->
+                          if (file.name.endsWith(".apk", ignoreCase = true)) {
+                              file.delete()
+                          }
+                      }
+                  } catch (_: Exception) {}
+              }
+
+              private fun isAutoUpdateEnabled(): Boolean {
+                  val cfgStr = prefs.getString(CONFIG_JSON_KEY, null) ?: return true
+                  return try { JSONObject(cfgStr).optBoolean("autoCheckUpdates", true) } catch (_: Exception) { true }
+              }
+
+              private fun currentVersion(): String = try {
+                  packageManager.getPackageInfo(packageName, 0).versionName ?: "1.3.0"
+              } catch (_: Exception) { "1.3.0" }
+
+              private fun parseVersion(v: String): List<Int> =
+                  v.trim().removePrefix("v").removePrefix("V")
+                      .split(".")
+                      .mapNotNull { it.takeWhile { c -> c.isDigit() }.toIntOrNull() }
+
+              private fun isNewerVersion(remote: String, local: String): Boolean {
+                  val r = parseVersion(remote)
+                  val l = parseVersion(local)
+                  val len = maxOf(r.size, l.size)
+                  for (i in 0 until len) {
+                      val rv = r.getOrElse(i) { 0 }
+                      val lv = l.getOrElse(i) { 0 }
+                      if (rv != lv) return rv > lv
+                  }
+                  return false
+              }
+
+              private fun checkForUpdates(manual: Boolean) {
+                  Thread {
+                      try {
+                          val conn = (URL(GITHUB_RELEASES_API).openConnection() as HttpURLConnection).apply {
+                              requestMethod = "GET"
+                              setRequestProperty("Accept", "application/vnd.github+json")
+                              setRequestProperty("User-Agent", "LiteTubeTV")
+                              connectTimeout = 8000
+                              readTimeout = 8000
+                          }
+                          if (conn.responseCode != 200) {
+                              if (manual) runOnUiThread {
+                                  Toast.makeText(this, "Güncelleme kontrol edilemedi (HTTP ${conn.responseCode})", Toast.LENGTH_SHORT).show()
+                              }
+                              return@Thread
+                          }
+                          val body = conn.inputStream.bufferedReader().use { it.readText() }
+                          val json = JSONObject(body)
+                          val tag = json.optString("tag_name", "")
+                          val local = currentVersion()
+
+                          val assets = json.optJSONArray("assets")
+                          var apkUrl = ""
+                          var apkName = "LiteTubeTV-update.apk"
+                          if (assets != null) {
+                              for (i in 0 until assets.length()) {
+                                  val a = assets.getJSONObject(i)
+                                  val name = a.optString("name", "")
+                                  if (name.endsWith(".apk", ignoreCase = true)) {
+                                      apkUrl = a.optString("browser_download_url", "")
+                                      apkName = name
+                                      break
+                                  }
+                              }
+                          }
+
+                          if (tag.isNotEmpty() && apkUrl.isNotEmpty() && isNewerVersion(tag, local)) {
+                              runOnUiThread {
+                                  if (isFinishing) return@runOnUiThread
+                                  AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                                      .setTitle("Yeni Sürüm Mevcut ($tag)")
+                                      .setMessage("Mevcut sürüm: v$local\nİndirilip kurulsun mu? Kurulum sonrası APK otomatik silinir.")
+                                      .setPositiveButton("İndir ve Güncelle") { _, _ ->
+                                          downloadAndInstallApk(apkUrl, apkName)
+                                      }
+                                      .setNegativeButton("Daha Sonra", null)
+                                      .show()
+                              }
+                          } else if (manual) {
+                              runOnUiThread {
+                                  Toast.makeText(this, "Uygulama güncel (v$local)", Toast.LENGTH_SHORT).show()
+                              }
+                          }
+                      } catch (e: Exception) {
+                          if (manual) runOnUiThread {
+                              Toast.makeText(this, "Güncelleme hatası: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                          }
+                      }
+                  }.start()
+              }
+
+              @Suppress("DEPRECATION")
+              private fun downloadAndInstallApk(apkUrl: String, fileName: String) {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+                      AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                          .setTitle("Kurulum İzni Gerekli")
+                          .setMessage("Otomatik güncelleme için 'Bilinmeyen uygulamaları yükle' iznini açmanız gerekiyor.")
+                          .setPositiveButton("Ayarlara Git") { _, _ ->
+                              startActivity(
+                                  Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
+                              )
+                          }
+                          .setNegativeButton("İptal", null)
+                          .show()
+                      return
+                  }
+
+                  val progress = ProgressDialog(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).apply {
+                      setTitle("Güncelleme İndiriliyor")
+                      setMessage(fileName)
+                      setProgressStyle(ProgressDialog.STYLE_HORIZONTAL)
+                      isIndeterminate = false
+                      max = 100
+                      setCancelable(false)
+                      show()
+                  }
+
+                  Thread {
+                      try {
+                          cleanupOldApkFiles()
+                          val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: cacheDir
+                          val outFile = File(dir, fileName)
+
+                          val conn = (URL(apkUrl).openConnection() as HttpURLConnection).apply {
+                              instanceFollowRedirects = true
+                              connectTimeout = 15000
+                              readTimeout = 30000
+                          }
+                          conn.connect()
+                          val total = conn.contentLength
+                          var downloaded = 0L
+
+                          conn.inputStream.use { input ->
+                              FileOutputStream(outFile).use { output ->
+                                  val buf = ByteArray(16 * 1024)
+                                  var n: Int
+                                  while (input.read(buf).also { n = it } != -1) {
+                                      output.write(buf, 0, n)
+                                      downloaded += n
+                                      if (total > 0) {
+                                          val pct = ((downloaded * 100L) / total).toInt()
+                                          runOnUiThread { progress.progress = pct }
+                                      }
+                                  }
+                              }
+                          }
+
+                          runOnUiThread {
+                              progress.dismiss()
+                              val apkUri = FileProvider.getUriForFile(this, "$packageName.fileprovider", outFile)
+                              val intent = Intent(Intent.ACTION_VIEW).apply {
+                                  setDataAndType(apkUri, "application/vnd.android.package-archive")
+                                  addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                  addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                              }
+                              startActivity(intent)
+                          }
+                      } catch (e: Exception) {
+                          runOnUiThread {
+                              progress.dismiss()
+                              Toast.makeText(this, "İndirme hatası: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                          }
+                      }
+                  }.start()
               }
 
               private fun selectedUserAgent(): String {
@@ -1211,25 +1285,17 @@ jobs:
                       mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                       userAgentString = selectedUserAgent()
                       cacheMode = WebSettings.LOAD_DEFAULT
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                          offscreenPreRaster = true
-                      }
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) offscreenPreRaster = true
                   }
 
                   wv.addJavascriptInterface(TvBridge(), "LiteTubeBridge")
 
                   wv.webChromeClient = object : WebChromeClient() {
                       override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
-                          if (customView != null) {
-                              callback?.onCustomViewHidden()
-                              return
-                          }
+                          if (customView != null) { callback?.onCustomViewHidden(); return }
                           customView = view
                           customViewCallback = callback
-                          rootLayout.addView(
-                              view,
-                              FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                          )
+                          rootLayout.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
                           webView.visibility = View.GONE
                       }
 
@@ -1265,13 +1331,11 @@ jobs:
                   }
               }
 
-              private fun getStartUrl(): String {
-                  return when (prefs.getString("startPage", "home")) {
-                      "subs" -> "https://www.youtube.com/tv#/subscriptions"
-                      "library" -> "https://www.youtube.com/tv#/library"
-                      "music" -> "https://www.youtube.com/tv#/browse?c=FEmusic"
-                      else -> "https://www.youtube.com/tv"
-                  }
+              private fun getStartUrl(): String = when (prefs.getString("startPage", "home")) {
+                  "subs" -> "https://www.youtube.com/tv#/subscriptions"
+                  "library" -> "https://www.youtube.com/tv#/library"
+                  "music" -> "https://www.youtube.com/tv#/browse?c=FEmusic"
+                  else -> "https://www.youtube.com/tv"
               }
 
               private fun applyVisualOverlays() {
@@ -1294,13 +1358,8 @@ jobs:
                   }
               }
 
-              private fun openDrawerFromNative() {
-                  webView.evaluateJavascript("window.__litetubeOpenSettings && window.__litetubeOpenSettings();", null)
-              }
-
               override fun dispatchKeyEvent(event: KeyEvent): Boolean {
                   if (event.action == KeyEvent.ACTION_DOWN) {
-                      // Drawer açıksa D-pad tuşlarını doğrudan çekmeceye yönlendir
                       if (drawerOpenNative) {
                           val action = when (event.keyCode) {
                               KeyEvent.KEYCODE_DPAD_UP -> "up"
@@ -1310,11 +1369,7 @@ jobs:
                               else -> null
                           }
                           if (action != null) {
-                              webView.evaluateJavascript(
-                                  "(function(){ var open = window.__litetubeDrawerKey && window.__litetubeDrawerKey('$action'); return open ? '1' : '0'; })()"
-                              ) { res ->
-                                  if (res == "\"0\"" || res == "0") drawerOpenNative = false
-                              }
+                              webView.evaluateJavascript("window.__litetubeDrawerKey && window.__litetubeDrawerKey('$action');", null)
                               return true
                           }
                       }
@@ -1327,11 +1382,9 @@ jobs:
                           KeyEvent.KEYCODE_PROG_BLUE,
                           KeyEvent.KEYCODE_BOOKMARK -> {
                               webView.evaluateJavascript(
-                                  "(function(){ var o = window.__litetubeIsDrawerOpen && window.__litetubeIsDrawerOpen(); " +
-                                      "if(o){ window.__litetubeDrawerKey('back'); } else { window.__litetubeOpenSettings && window.__litetubeOpenSettings(); } return !o; })()"
-                              ) { res ->
-                                  drawerOpenNative = res == "true"
-                              }
+                                  "(function(){ if(window.__litetubeIsDrawerOpen && window.__litetubeIsDrawerOpen()){ window.__litetubeDrawerKey('back'); } else { window.__litetubeOpenSettings && window.__litetubeOpenSettings(); } })()",
+                                  null
+                              )
                               return true
                           }
                           KeyEvent.KEYCODE_BACK -> {
@@ -1344,43 +1397,30 @@ jobs:
               }
 
               private fun handleBack() {
-                  if (customView != null) {
-                      webView.webChromeClient?.onHideCustomView()
+                  if (customView != null) { webView.webChromeClient?.onHideCustomView(); return }
+                  if (drawerOpenNative) {
+                      webView.evaluateJavascript("window.__litetubeDrawerKey && window.__litetubeDrawerKey('back');", null)
                       return
                   }
-                  // Çekmece açık mı kontrol et
-                  webView.evaluateJavascript(
-                      "(function(){ if(window.__litetubeIsDrawerOpen && window.__litetubeIsDrawerOpen()){ window.__litetubeDrawerKey('back'); return window.__litetubeIsDrawerOpen() ? 'OPEN' : 'CLOSED'; } return 'NONE'; })()"
-                  ) { state ->
-                      when (state) {
-                          "\"OPEN\"" -> drawerOpenNative = true
-                          "\"CLOSED\"" -> drawerOpenNative = false
-                          else -> {
-                              drawerOpenNative = false
-                              val now = System.currentTimeMillis()
-                              if (now - lastBackPressTime < 650) {
-                                  lastBackPressTime = 0L
-                                  showQuickMenu()
-                              } else {
-                                  lastBackPressTime = now
-                                  webView.evaluateJavascript("window.__litetubePressBack && window.__litetubePressBack();", null)
-                              }
-                          }
-                      }
+                  val now = System.currentTimeMillis()
+                  if (now - lastBackPressTime < 650) {
+                      lastBackPressTime = 0L
+                      showQuickMenu()
+                  } else {
+                      lastBackPressTime = now
+                      webView.evaluateJavascript("window.__litetubePressBack && window.__litetubePressBack();", null)
                   }
               }
 
               private fun showQuickMenu() {
                   AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                       .setTitle("LiteTube TV")
-                      .setItems(arrayOf("⚙ LiteTube Ayarlarını Aç", "↻ Sayfayı Yenile", "✕ Uygulamadan Çık")) { _, w ->
+                      .setItems(arrayOf("⚙ LiteTube Ayarlarını Aç", "↻ Güncelleme Kontrol Et", "↻ Sayfayı Yenile", "✕ Uygulamadan Çık")) { _, w ->
                           when (w) {
-                              0 -> {
-                                  drawerOpenNative = true
-                                  openDrawerFromNative()
-                              }
-                              1 -> webView.reload()
-                              2 -> finish()
+                              0 -> webView.evaluateJavascript("window.__litetubeOpenSettings && window.__litetubeOpenSettings();", null)
+                              1 -> checkForUpdates(manual = true)
+                              2 -> webView.reload()
+                              3 -> finish()
                           }
                       }
                       .setNegativeButton("İptal", null)
@@ -1417,9 +1457,7 @@ jobs:
                   val values = arrayOf("home", "subs", "library", "music")
                   AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                       .setTitle("Başlangıç Sayfası")
-                      .setItems(labels) { _, w ->
-                          prefs.edit().putString("startPage", values[w]).apply()
-                      }
+                      .setItems(labels) { _, w -> prefs.edit().putString("startPage", values[w]).apply() }
                       .show()
               }
 
@@ -1440,44 +1478,23 @@ jobs:
               }
 
               inner class TvBridge {
-                  @JavascriptInterface
-                  fun getConfigJson(): String = prefs.getString(CONFIG_JSON_KEY, "{}") ?: "{}"
-
-                  @JavascriptInterface
-                  fun saveConfigJson(json: String) {
-                      prefs.edit().putString(CONFIG_JSON_KEY, json).apply()
-                  }
-
-                  @JavascriptInterface
-                  fun getVersion(): String = try {
-                      packageManager.getPackageInfo(packageName, 0).versionName ?: "1.2"
-                  } catch (_: Exception) { "1.2" }
-
-                  @JavascriptInterface
-                  fun toggleClock() {
+                  @JavascriptInterface fun getConfigJson(): String = prefs.getString(CONFIG_JSON_KEY, "{}") ?: "{}"
+                  @JavascriptInterface fun saveConfigJson(json: String) { prefs.edit().putString(CONFIG_JSON_KEY, json).apply() }
+                  @JavascriptInterface fun setDrawerState(open: Boolean) { drawerOpenNative = open }
+                  @JavascriptInterface fun getVersion(): String = currentVersion()
+                  @JavascriptInterface fun checkForUpdatesNow() { runOnUiThread { checkForUpdates(manual = true) } }
+                  @JavascriptInterface fun toggleClock() {
                       runOnUiThread {
                           prefs.edit().putBoolean("showClock", !prefs.getBoolean("showClock", false)).apply()
                           applyVisualOverlays()
                       }
                   }
-
-                  @JavascriptInterface
-                  fun openDimmerDialog() { runOnUiThread { showDimmerDialog() } }
-
-                  @JavascriptInterface
-                  fun openUserAgentDialog() { runOnUiThread { showUserAgentDialog() } }
-
-                  @JavascriptInterface
-                  fun openStartPageDialog() { runOnUiThread { showStartPageDialog() } }
-
-                  @JavascriptInterface
-                  fun openSleepTimerDialog() { runOnUiThread { showSleepTimerDialog() } }
-
-                  @JavascriptInterface
-                  fun clearCacheOnly() { runOnUiThread { webView.clearCache(true) } }
-
-                  @JavascriptInterface
-                  fun logoutAndClear() {
+                  @JavascriptInterface fun openDimmerDialog() { runOnUiThread { showDimmerDialog() } }
+                  @JavascriptInterface fun openUserAgentDialog() { runOnUiThread { showUserAgentDialog() } }
+                  @JavascriptInterface fun openStartPageDialog() { runOnUiThread { showStartPageDialog() } }
+                  @JavascriptInterface fun openSleepTimerDialog() { runOnUiThread { showSleepTimerDialog() } }
+                  @JavascriptInterface fun clearCacheOnly() { runOnUiThread { webView.clearCache(true) } }
+                  @JavascriptInterface fun logoutAndClear() {
                       runOnUiThread {
                           CookieManager.getInstance().removeAllCookies(null)
                           CookieManager.getInstance().flush()
@@ -1499,11 +1516,7 @@ jobs:
                   )
               }
 
-              override fun onPause() {
-                  super.onPause()
-                  CookieManager.getInstance().flush()
-              }
-
+              override fun onPause() { super.onPause(); CookieManager.getInstance().flush() }
               override fun onDestroy() {
                   sleepRunnable?.let { handler.removeCallbacks(it) }
                   clockRunnable?.let { handler.removeCallbacks(it) }
@@ -1513,43 +1526,32 @@ jobs:
           }
           LITETUBE_EOF
 
-      - name: İmza anahtarını hazırla (Secrets varsa sabit, yoksa otomatik geçici)
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      - name: Sabit imza anahtarını hazırla (Secret gerekmez)
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::notice::KEYSTORE_BASE64 tanımlı değil; otomatik geçici anahtar üretiliyor."
-            keytool -genkeypair -v -keystore release.jks -alias "${KEY_ALIAS:-litetube}" -keyalg RSA -keysize 2048 -validity 10000 -storepass "${KEYSTORE_PASSWORD:-litetube123}" -keypass "${KEY_PASSWORD:-litetube123}" -dname "CN=LiteTubeTV,O=Personal,C=TR"
-          else
-            echo "$KEYSTORE_BASE64" | base64 -d > release.jks
-          fi
+          cat << 'KS_EOF' | tr -d '\n' | base64 -d > release.jks
+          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
+          KS_EOF
+          keytool -list -keystore release.jks -storepass litetube123 | grep "litetube"
 
       - name: Release APK derle
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || 'litetube123' }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'litetube' }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || 'litetube123' }}
         run: gradle assembleRelease --stacktrace
 
-      - name: APK adlandır ve imzayı göster
+      - name: APK adlandır ve SHA-256 imzayı doğrula
         run: |
           APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
           keytool -printcert -jarfile "$APK" | grep -E "Owner:|SHA256:" || true
-          mv "$APK" "LiteTubeTV-v1.2.${GITHUB_RUN_NUMBER}.apk"
+          mv "$APK" "LiteTubeTV-v1.3.${GITHUB_RUN_NUMBER}.apk"
 
       - name: Release APK yükle (Artifact)
         uses: actions/upload-artifact@v4
         with:
           name: LiteTubeTV-release-apk
-          path: LiteTubeTV-v1.2.*.apk
+          path: LiteTubeTV-v1.3.*.apk
 
       - name: GitHub Release oluştur ve APK ekle
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.${{ github.run_number }}
-          name: LiteTube TV v1.2.${{ github.run_number }}
-          files: LiteTubeTV-v1.2.*.apk
+          tag_name: v1.3.${{ github.run_number }}
+          name: LiteTube TV v1.3.${{ github.run_number }}
+          files: LiteTubeTV-v1.3.*.apk
           generate_release_notes: true
