@@ -1,4 +1,4 @@
-name: Build LiteTube TV APK v1.14
+name: Build LiteTube TV APK v1.15
 
 on:
   push:
@@ -77,7 +77,7 @@ jobs:
                   minSdk = 24
                   targetSdk = 34
                   versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
-                  versionName = (System.getenv("GITHUB_REF_NAME")?.takeIf { it.startsWith("v") }?.removePrefix("v") ?: "1.14.0")
+                  versionName = (System.getenv("GITHUB_REF_NAME")?.takeIf { it.startsWith("v") }?.removePrefix("v") ?: "1.15.0")
               }
 
               signingConfigs {
@@ -461,8 +461,8 @@ jobs:
           cat << 'LITETUBE_EOF' > "app/src/main/assets/tvtube.js"
           (function () {
             "use strict";
-            if (window.__LT_V114__) return;
-            window.__LT_V114__ = true;
+            if (window.__LT_V115__) return;
+            window.__LT_V115__ = true;
 
             try {
               Object.defineProperty(navigator, "webdriver", { get: function () { return undefined; } });
@@ -506,7 +506,7 @@ jobs:
 
             var cfg = loadCfg();
 
-            // ---------------- Hardware Codec Control (Anti-Freeze) ----------------
+            // ---------------- Hardware Codec Control ----------------
             function isCodecBlocked(mimeType) {
               if (!mimeType || typeof mimeType !== "string") return false;
               var mode = cfg.preferredCodec || "auto";
@@ -576,13 +576,12 @@ jobs:
                 patchSpeedMenuLabel();
                 renderSBSegments();
                 if (!isFullscreenVideoActive()) upgradeDomThumbs();
-                if (!cfg.returnYouTubeDislike) hideRydBadge();
               } catch (_) {}
             };
 
             syncQualityStorage();
 
-            // ---------------- Single Official "LiteTube Ayarları" Entry (Works on BOTH Left & Right Panes!) ----------------
+            // ---------------- Single Official "LiteTube Ayarları" Entry ----------------
             function makeNativeSettingsItem() {
               return {
                 __ltInjected: true,
@@ -628,11 +627,12 @@ jobs:
             function upgradeThumbUrl(url) {
               if (typeof url !== "string" || url.indexOf("ytimg.com/vi") === -1) return url;
               if (cfg.deArrowThumb) {
-                var m = url.match(/ytimg\.com\/vi\/([a-zA-Z0-9_-]{11})\//);
+                var m = url.match(/ytimg\.com\/vi(?:_webp)?\/([a-zA-Z0-9_-]{11})\//);
                 if (m) return "https://dearrow-thumb.ajay.app/api/v1/getThumbnail?videoID=" + m[1];
               }
-              if (url.indexOf("/hqdefault.jpg") !== -1 || url.indexOf("/mqdefault.jpg") !== -1 || url.indexOf("/sddefault.jpg") !== -1 || url.indexOf("/default.jpg") !== -1) {
-                return url.replace(/\/(hqdefault|mqdefault|sddefault|default)\.jpg(\?.*)?$/, "/maxresdefault.jpg");
+              // Upgrade ALL low-res thumbnail variants (both .jpg and _webp .webp!)
+              if (/\/(hqdefault|mqdefault|sddefault|default)\.(jpg|webp)/.test(url)) {
+                return url.replace(/\/(hqdefault|mqdefault|sddefault|default)\.(jpg|webp)(\?.*)?$/, "/maxresdefault.jpg");
               }
               return url;
             }
@@ -697,7 +697,7 @@ jobs:
               };
             } catch (_) {}
 
-            // ---------------- Bulletproof Settings Popup Trigger (Left List + Right Button + Player Speed) ----------------
+            // ---------------- Bulletproof Settings Popup Trigger ----------------
             function openNativeDrawer() {
               var b = bridge();
               if (b && b.openDrawerFromJs) { try { b.openDrawerFromJs(); } catch (_) {} }
@@ -777,6 +777,7 @@ jobs:
             }, true);
 
             document.addEventListener("keydown", function (e) {
+              scheduleFastUiSync();
               if (e.key === "Enter" || e.keyCode === 13) {
                 if (window.__ltCheckOkTrigger()) { e.preventDefault(); e.stopPropagation(); }
               }
@@ -817,32 +818,49 @@ jobs:
               } catch (_) {}
             }
 
-            // ---------------- Smooth Gradient Scrim (STRICTLY Player Only — NEVER Channel/Browse Pages!) ----------------
+            // ---------------- Instant Smooth Gradient Scrim (Player ONLY — Covers Controls + Bottom Video Picker!) ----------------
             var scrimTopEl = null, scrimBotEl = null;
             function ensureScrims() {
               if (!document.body) return;
               if (!scrimTopEl) {
                 scrimTopEl = document.createElement("div");
                 scrimTopEl.id = "lt-scrim-top";
-                scrimTopEl.style.cssText = "position:fixed;top:0;left:0;right:0;height:30vh;background:linear-gradient(to bottom,rgba(0,0,0,0.88) 0%,rgba(0,0,0,0.45) 55%,rgba(0,0,0,0) 100%);pointer-events:none;z-index:1;display:none;opacity:0;transition:opacity 0.18s ease;";
+                scrimTopEl.style.cssText =
+                  "position:fixed;top:0;left:0;right:0;height:32vh;" +
+                  "background:linear-gradient(to bottom,rgba(0,0,0,0.9) 0%,rgba(0,0,0,0.48) 55%,rgba(0,0,0,0) 100%);" +
+                  "pointer-events:none;z-index:1;display:none;opacity:0;transition:opacity 0.14s ease;";
                 document.body.appendChild(scrimTopEl);
               }
               if (!scrimBotEl) {
                 scrimBotEl = document.createElement("div");
                 scrimBotEl.id = "lt-scrim-bot";
-                scrimBotEl.style.cssText = "position:fixed;bottom:0;left:0;right:0;height:48vh;background:linear-gradient(to top,rgba(0,0,0,0.92) 0%,rgba(0,0,0,0.58) 50%,rgba(0,0,0,0) 100%);pointer-events:none;z-index:1;display:none;opacity:0;transition:opacity 0.18s ease;";
+                // Tall 68vh gradient so BOTH player controls AND bottom related-video picker stay deeply shaded!
+                scrimBotEl.style.cssText =
+                  "position:fixed;bottom:0;left:0;right:0;height:68vh;" +
+                  "background:linear-gradient(to top,rgba(0,0,0,0.94) 0%,rgba(0,0,0,0.78) 42%,rgba(0,0,0,0.38) 72%,rgba(0,0,0,0) 100%);" +
+                  "pointer-events:none;z-index:1;display:none;opacity:0;transition:opacity 0.14s ease;";
                 document.body.appendChild(scrimBotEl);
               }
             }
 
             function isPlayerControlsVisible() {
               if (!getVid()) return false;
-              var el = document.querySelector("ytlr-player-controls-content, .ytlr-player-controls-content, ytlr-progress-bar, .ytlr-progress-bar");
-              if (!el) return false;
-              var r = el.getBoundingClientRect();
-              if (r.width <= 20 || r.height <= 4) return false;
-              var cs = window.getComputedStyle(el);
-              return cs.display !== "none" && cs.visibility !== "hidden" && parseFloat(cs.opacity || "1") > 0.15;
+              var nodes = document.querySelectorAll(
+                "ytlr-player-controls-content, .ytlr-player-controls-content, " +
+                "ytlr-progress-bar, .ytlr-progress-bar, " +
+                "ytlr-watch-metadata, ytlr-related-shelf-renderer"
+              );
+              for (var i = 0; i < nodes.length; i++) {
+                var el = nodes[i];
+                var r = el.getBoundingClientRect();
+                if (r.width > 20 && r.height > 4) {
+                  var cs = window.getComputedStyle(el);
+                  if (cs.display !== "none" && cs.visibility !== "hidden" && parseFloat(cs.opacity || "1") > 0.15) {
+                    return true;
+                  }
+                }
+              }
+              return false;
             }
 
             function isFullscreenVideoActive() {
@@ -855,14 +873,18 @@ jobs:
               if (!scrimTopEl || !scrimBotEl) return;
               var show = isPlayerControlsVisible();
               if (!show) {
-                scrimTopEl.style.opacity = "0";
-                scrimBotEl.style.opacity = "0";
-                scrimTopEl.style.display = "none";
-                scrimBotEl.style.display = "none";
+                if (scrimTopEl.style.display !== "none") {
+                  scrimTopEl.style.opacity = "0";
+                  scrimBotEl.style.opacity = "0";
+                  scrimTopEl.style.display = "none";
+                  scrimBotEl.style.display = "none";
+                }
                 return;
               }
-              scrimTopEl.style.display = "block";
-              scrimBotEl.style.display = "block";
+              if (scrimTopEl.style.display !== "block") {
+                scrimTopEl.style.display = "block";
+                scrimBotEl.style.display = "block";
+              }
               scrimTopEl.style.opacity = "1";
               scrimBotEl.style.opacity = "1";
               var overlays = document.querySelectorAll("ytlr-watch-default, .ytlr-watch-default, ytlr-player-controls-content, .ytlr-player-controls-content");
@@ -875,62 +897,35 @@ jobs:
               }
             }
 
-            // ---------------- Return YouTube Dislike Anchored RIGHT AT Dislike Button ----------------
+            // ---------------- Native Inline Dislike Text Replacement (ZERO Overlap!) ----------------
             var rydCount = null;
-            var rydBadge = null;
-
             function formatCompact(n) {
               if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + " Mn";
               if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + " B";
               return String(n);
             }
 
-            function hideRydBadge() {
-              if (rydBadge) { rydBadge.style.opacity = "0"; rydBadge.style.display = "none"; }
-            }
-
-            function findDislikeButton() {
-              var btns = document.querySelectorAll("ytlr-toggle-button-renderer, ytlr-button-renderer, button, [role='button']");
-              for (var i = 0; i < btns.length; i++) {
-                var el = btns[i];
-                var lbl = normText(el.getAttribute("aria-label") || "");
-                if (lbl.indexOf("beğenme") !== -1 || lbl.indexOf("dislike") !== -1) {
-                  var r = el.getBoundingClientRect();
-                  if (r.width >= 24 && r.height >= 24 && r.top > (window.innerHeight || 720) * 0.4) {
-                    return el;
-                  }
+            function injectDislikeIntoNativeLabel() {
+              if (!cfg.returnYouTubeDislike || rydCount === null || !isPlayerControlsVisible()) return;
+              var desiredSuffix = " (" + formatCompact(rydCount) + ")";
+              var nodes = document.querySelectorAll("ytlr-player-controls-content yt-formatted-string, ytlr-player-controls-content span, ytlr-watch-default yt-formatted-string");
+              for (var i = 0; i < nodes.length; i++) {
+                var el = nodes[i];
+                if (!el || el.children.length > 0) continue;
+                var txt = (el.textContent || "").trim();
+                if (txt === "Beğenme" || txt === "Dislike") {
+                  el.textContent = txt + desiredSuffix;
+                  el.setAttribute("data-lt-ryd", "1");
+                } else if (el.getAttribute("data-lt-ryd") === "1") {
+                  var base = txt.indexOf("Dislike") === 0 ? "Dislike" : "Beğenme";
+                  var target = base + desiredSuffix;
+                  if (txt !== target) el.textContent = target;
                 }
               }
-              return null;
-            }
-
-            function positionRydAtDislikeButton() {
-              if (!cfg.returnYouTubeDislike || rydCount === null || !isPlayerControlsVisible()) {
-                hideRydBadge();
-                return;
-              }
-              var btn = findDislikeButton();
-              if (!btn) { hideRydBadge(); return; }
-              if (!rydBadge) {
-                rydBadge = document.createElement("div");
-                rydBadge.id = "lt-ryd-badge";
-                rydBadge.style.cssText =
-                  "position:fixed;color:#FFFFFF;font:700 12px Roboto,Arial,sans-serif;" +
-                  "text-shadow:0 1px 3px rgba(0,0,0,0.95);z-index:2147483641;" +
-                  "pointer-events:none;white-space:nowrap;text-align:center;" +
-                  "transform:translateX(-50%);transition:opacity .12s;";
-                document.body.appendChild(rydBadge);
-              }
-              var r = btn.getBoundingClientRect();
-              rydBadge.textContent = formatCompact(rydCount);
-              rydBadge.style.left = (r.left + r.width / 2).toFixed(1) + "px";
-              rydBadge.style.top = (r.bottom + 2).toFixed(1) + "px";
-              rydBadge.style.display = "block";
-              rydBadge.style.opacity = "1";
             }
 
             async function loadRYD(vid) {
-              rydCount = null; hideRydBadge();
+              rydCount = null;
               if (!cfg.returnYouTubeDislike || !vid) return;
               try {
                 var r = await fetch("https://returnyoutubedislikeapi.com/votes?videoId=" + encodeURIComponent(vid));
@@ -938,7 +933,7 @@ jobs:
                 var d = await r.json();
                 if (d && typeof d.dislikes === "number") {
                   rydCount = d.dislikes;
-                  positionRydAtDislikeButton();
+                  injectDislikeIntoNativeLabel();
                 }
               } catch (_) {}
             }
@@ -974,6 +969,7 @@ jobs:
               }
             }
 
+            // ---------------- HD Thumbnails (BOTH <img> AND CSS background-image!) ----------------
             function attachFallback(img, origUrl) {
               if (img.__ltFbBound) return;
               img.__ltFbBound = true;
@@ -992,6 +988,13 @@ jobs:
               for (var i = 0; i < imgs.length; i++) {
                 var img = imgs[i], src = img.src || "", up = upgradeThumbUrl(src);
                 if (up !== src) { attachFallback(img, src); img.src = up; }
+              }
+              var bgs = document.querySelectorAll("[style*='ytimg.com/vi']");
+              for (var j = 0; j < bgs.length; j++) {
+                var el = bgs[j], st = el.style.backgroundImage || "";
+                if (/\/(hqdefault|mqdefault|sddefault|default)\.(jpg|webp)/.test(st)) {
+                  el.style.backgroundImage = st.replace(/\/(hqdefault|mqdefault|sddefault|default)\.(jpg|webp)(\?[^)"']*)?/g, "/maxresdefault.jpg");
+                }
               }
             }
 
@@ -1014,16 +1017,16 @@ jobs:
               if (!st) { st = document.createElement("style"); st.id = "lt-style"; (document.head || document.documentElement).appendChild(st); }
               var rules = [
                 "html,body{background-color:#000;}",
-                // Scoped strictly to player controls & timestamps (fixes black boxes behind time & "•" WITHOUT breaking channel pages!)
-                "ytlr-video-title-renderer,ytlr-video-title-renderer *,ytlr-watch-metadata,ytlr-watch-metadata *,ytlr-progress-bar yt-formatted-string,ytlr-progress-bar span,.ytlr-progress-bar__time,.ytlr-progress-bar__time *,.ytlr-progress-bar__label,.ytlr-progress-bar__label *,.ytlr-watch-metadata__byline,.ytlr-watch-metadata__byline *,.ytlr-video-owner-renderer,.ytlr-video-owner-renderer *,.ytlr-byline-renderer,.ytlr-byline-renderer *{background:transparent!important;background-color:transparent!important;text-shadow:0 1px 4px rgba(0,0,0,0.9)!important;}",
-                // Smooth seamless gradient blend on channel detail headers (removes harsh black box edge!)
-                "ytlr-channel-header-renderer,.ytlr-channel-header-renderer__content,ytlr-c4-tabbed-header-renderer{background:linear-gradient(to right,rgba(15,15,15,0.88) 0%,rgba(15,15,15,0.62) 60%,rgba(15,15,15,0) 100%)!important;box-shadow:none!important;border:none!important;}",
-                ".lt-sb-overlay{position:absolute!important;top:0!important;left:0!important;right:0!important;bottom:0!important;pointer-events:none!important;z-index:20!important;overflow:hidden!important;border-radius:999px!important;}",
-                ".lt-sb-seg{position:absolute!important;top:0!important;bottom:0!important;opacity:0.92!important;pointer-events:none!important;}"
+                // Clean transparent text backgrounds strictly inside player & home/feed metadata (NO black boxes behind ANY text or "•"!)
+                "ytlr-video-title-renderer,ytlr-video-title-renderer *,ytlr-watch-metadata,ytlr-watch-metadata *,ytlr-progress-bar yt-formatted-string,ytlr-progress-bar span,.ytlr-progress-bar__time,.ytlr-progress-bar__time *,.ytlr-progress-bar__label,.ytlr-progress-bar__label *,.ytlr-watch-metadata__byline,.ytlr-watch-metadata__byline *,.ytlr-video-owner-renderer,.ytlr-video-owner-renderer *,.ytlr-byline-renderer,.ytlr-byline-renderer *,.ytlr-tile-metadata-renderer,.ytlr-tile-metadata-renderer *,ytlr-metadata-line-renderer,ytlr-metadata-line-renderer *,yt-formatted-string,yt-formatted-string *{background:transparent!important;background-color:transparent!important;text-shadow:0 1px 4px rgba(0,0,0,0.88)!important;}",
+                // Crisp centered SponsorBlock segment overlay directly on the timeline track
+                ".lt-sb-overlay{position:absolute!important;left:0!important;right:0!important;top:50%!important;transform:translateY(-50%)!important;height:6px!important;pointer-events:none!important;z-index:25!important;overflow:hidden!important;border-radius:999px!important;}",
+                ".lt-sb-seg{position:absolute!important;top:0!important;bottom:0!important;opacity:0.96!important;pointer-events:none!important;}"
               ];
               if (cfg.adBlock) rules.push("ytlr-ad-slot-renderer,ytlr-promoted-sparkles-web-renderer,ytlr-tv-masthead-renderer,.ytp-ad-overlay-container,.ytp-ad-message-container{display:none!important;}");
               if (cfg.hideShorts) rules.push("ytlr-reel-shelf-renderer{display:none!important;}");
               if (cfg.hideEndCards) rules.push(".ytp-ce-element,.ytlr-endscreen-renderer{display:none!important;}");
+              // Only reduce animations when user explicitly enables it!
               if (cfg.reduceAnimations) rules.push("ytlr-tile-renderer{transition-duration:0.06s!important;}");
               if (cfg.subtitleSize === "small") rules.push(".ytp-caption-segment{font-size:0.8em!important;}");
               else if (cfg.subtitleSize === "large") rules.push(".ytp-caption-segment{font-size:1.35em!important;}");
@@ -1109,7 +1112,7 @@ jobs:
               } catch (_) {}
             }
 
-            // ---------------- SponsorBlock ----------------
+            // ---------------- SponsorBlock Timeline Overlay (Broader Selector Match!) ----------------
             var lastVid = null, sbSegs = [], lastSb = 0;
             var SB_LBL = {
               sponsor: "Sponsor atlandı", intro: "Giriş atlandı", outro: "Çıkış atlandı",
@@ -1133,12 +1136,21 @@ jobs:
             }
 
             function findProgressBarTrack() {
-              var selectors = [".ytlr-progress-bar__slider", ".ytlr-progress-bar__bar", "ytlr-progress-bar .ytlr-progress-bar__track", ".ytp-progress-bar", "[role='slider']", "ytlr-progress-bar"];
+              var selectors = [
+                ".ytlr-progress-bar__slider",
+                ".ytlr-progress-bar__bar",
+                ".ytlr-progress-bar__track",
+                "ytlr-progress-bar",
+                ".ytp-progress-bar",
+                "[role='slider']"
+              ];
               for (var i = 0; i < selectors.length; i++) {
                 var list = document.querySelectorAll(selectors[i]);
                 for (var j = 0; j < list.length; j++) {
                   var el = list[j], r = el.getBoundingClientRect();
-                  if (r.width > (window.innerWidth || 1280) * 0.45 && r.height >= 2 && r.height <= 32) return el;
+                  if (r.width > (window.innerWidth || 1280) * 0.4 && r.height >= 2 && r.height <= 96) {
+                    return el;
+                  }
                 }
               }
               return null;
@@ -1153,7 +1165,10 @@ jobs:
               var v = document.querySelector("video");
               if (!v || !isFinite(v.duration) || v.duration <= 0) return;
               var track = findProgressBarTrack(); if (!track) return;
-              if (!track.__ltPosFixed) { track.__ltPosFixed = true; if (window.getComputedStyle(track).position === "static") track.style.position = "relative"; }
+              if (!track.__ltPosFixed) {
+                track.__ltPosFixed = true;
+                if (window.getComputedStyle(track).position === "static") track.style.position = "relative";
+              }
               var overlay = track.querySelector(".lt-sb-overlay");
               if (!overlay) {
                 var stale = document.querySelector(".lt-sb-overlay");
@@ -1170,7 +1185,7 @@ jobs:
                 var end = Math.max(start, Math.min(dur, s.segment[1]));
                 var bar = document.createElement("div"); bar.className = "lt-sb-seg";
                 bar.style.left = ((start / dur) * 100).toFixed(3) + "%";
-                bar.style.width = Math.max(0.5, ((end - start) / dur) * 100).toFixed(3) + "%";
+                bar.style.width = Math.max(0.6, ((end - start) / dur) * 100).toFixed(3) + "%";
                 bar.style.backgroundColor = SB_COLORS[s.category] || "#00d400";
                 overlay.appendChild(bar);
               }
@@ -1228,6 +1243,27 @@ jobs:
               } catch (_) {}
             }
 
+            // ---------------- Instant UI Sync via rAF + MutationObserver (Zero Delay!) ----------------
+            var rafPending = false;
+            function scheduleFastUiSync() {
+              if (rafPending) return;
+              rafPending = true;
+              requestAnimationFrame(function () {
+                rafPending = false;
+                updateScrims();
+                renderSBSegments();
+                injectDislikeIntoNativeLabel();
+              });
+            }
+
+            try {
+              var mo = new MutationObserver(function () { scheduleFastUiSync(); });
+              if (document.body) mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "aria-hidden"] });
+              else document.addEventListener("DOMContentLoaded", function () {
+                mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "aria-hidden"] });
+              });
+            } catch (_) {}
+
             window.__ltBack = function () {
               try {
                 var t = document.activeElement || document.body || document;
@@ -1245,17 +1281,12 @@ jobs:
               if (vid && vid !== lastVid) {
                 lastVid = vid; lastQualVid = null;
                 loadSB(vid); loadDeArrow(vid); loadRYD(vid); applySubtitles(); scheduleQualityRetries();
-              } else if (!vid && rydBadge) {
-                hideRydBadge();
               }
-            }, 1200);
+            }, 1000);
 
             setInterval(function () {
               fixVideoPosters();
-              updateScrims();
               patchSpeedMenuLabel();
-              renderSBSegments();
-              positionRydAtDislikeButton();
               if (!isFullscreenVideoActive()) upgradeDomThumbs();
             }, 1800);
           })();
@@ -2028,8 +2059,8 @@ jobs:
               }
 
               private fun currentVersion(): String = try {
-                  packageManager.getPackageInfo(packageName, 0).versionName ?: "1.14.0"
-              } catch (_: Exception) { "1.14.0" }
+                  packageManager.getPackageInfo(packageName, 0).versionName ?: "1.15.0"
+              } catch (_: Exception) { "1.15.0" }
 
               private fun parseVer(v: String): List<Int> =
                   v.trim().removePrefix("v").removePrefix("V").split(".").mapNotNull { it.takeWhile { c -> c.isDigit() }.toIntOrNull() }
@@ -2362,7 +2393,7 @@ jobs:
         run: |
           APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
           keytool -printcert -jarfile "$APK" | grep -E "Owner:|SHA256:" || true
-          VER="${GITHUB_REF_NAME#v}"; case "$VER" in [0-9]*) ;; *) VER="1.14.0";; esac
+          VER="${GITHUB_REF_NAME#v}"; case "$VER" in [0-9]*) ;; *) VER="1.15.0";; esac
           mv "$APK" "LiteTubeTV-v${VER}.apk"
 
       - name: Release APK yükle (Artifact)
@@ -2380,10 +2411,9 @@ jobs:
           files: LiteTubeTV-v*.apk
           body: |
             ### Yenilikler (${{ github.ref_name }})
-            - Tek **LiteTube Ayarları** butonu ve çalışan koyu YouTube TV açılır menüsü (sol liste + sağ panel)
-            - Return YouTube Dislike sayacı doğrudan **Beğenme** butonunun altına hizalandı
-            - Kanal detay sayfalarındaki siyah dikdörtgen gölgelendirme kutusu düzeltildi
-            - Video oynatıcıdaki zaman damgaları ve `•` ayırıcılarının siyah arka planları temizlendi
-            - Video Kodek Tercihi (H.264 / VP9 / AV1), SponsorBlock modları (Atla / Göster / Sor), DeArrow kapak görseli, Ses Normalleştirme ve Video Bitince Kapat
-            - WebView çökme kurtarma (`onRenderProcessGone`), çevrimdışı ekran, dinamik ekran açık tutma ve SHA-256 doğrulamalı güncelleme
+            - Oynatıcı siyah gradyanı artık `requestAnimationFrame` + `MutationObserver` ile anında açılıp kapanır ve alt video seçiciyi de (`68vh`) kapsar
+            - Kanal sayfalarına eklenen özel siyah gradyan kuralı kaldırıldı
+            - Dislike sayısı artık üst üste binmeden doğrudan **Beğenme** etiketinin içine yazılır (`Beğenme (28)`)
+            - SponsorBlock zaman çizelgesi çubuğu genişletilmiş seçiciyle (`height <= 96px`) ve dikey ortalama (`height: 6px`) ile görünür hale getirildi
+            - Ana sayfa kapak yükseltme hem `<img>` hem CSS `background-image` (`jpg`/`webp`) için tekrar aktif edildi
           generate_release_notes: true
