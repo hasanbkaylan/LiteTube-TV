@@ -1,4 +1,4 @@
-name: Build LiteTube TV APK v1.17.0
+name: Build LiteTube TV APK v1.18.0
 
 on:
   push:
@@ -77,7 +77,7 @@ jobs:
                   minSdk = 24
                   targetSdk = 34
                   versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
-                  versionName = (System.getenv("GITHUB_REF_NAME")?.takeIf { it.startsWith("v") }?.removePrefix("v") ?: "1.17.0")
+                  versionName = (System.getenv("GITHUB_REF_NAME")?.takeIf { it.startsWith("v") }?.removePrefix("v") ?: "1.18.0")
               }
 
               signingConfigs {
@@ -631,9 +631,9 @@ jobs:
                 var m = url.match(/ytimg\.com\/vi(?:_webp)?\/([a-zA-Z0-9_-]{11})\//);
                 if (m) return "https://dearrow-thumb.ajay.app/api/v1/getThumbnail?videoID=" + m[1];
               }
-              // Upgrade ALL low-res thumbnail variants (both .jpg and _webp .webp!)
-              if (/\/(hqdefault|mqdefault|sddefault|default)\.(jpg|webp)/.test(url)) {
-                return url.replace(/\/(hqdefault|mqdefault|sddefault|default)\.(jpg|webp)(\?.*)?$/, "/maxresdefault.jpg");
+              // Upgrade only truly low-res thumbs (default/mqdefault) to fast sddefault.jpg to prevent 404 delays!
+              if (/\/(mqdefault|default)\.(jpg|webp)/.test(url)) {
+                return url.replace(/\/(mqdefault|default)\.(jpg|webp)(\?.*)?$/, "/sddefault.jpg");
               }
               return url;
             }
@@ -800,7 +800,7 @@ jobs:
 
             function patchSpeedMenuLabel() {
               try {
-                var roots = document.querySelectorAll("ytlr-settings-view, [role='dialog'], .ytlr-overlay-container, ytlr-overlay-panel-content");
+                var roots = document.querySelectorAll("ytlr-settings-view, ytlr-overlay-stage, [role='dialog'], .ytlr-overlay-container, ytlr-overlay-panel-content");
                 if (!roots.length) return;
                 var desired = formatSpeedLabel();
                 for (var r = 0; r < roots.length; r++) {
@@ -809,7 +809,7 @@ jobs:
                     var el = leaves[i];
                     if (!el || el.children.length > 0) continue;
                     var txt = (el.textContent || "").trim();
-                    if (txt === "Bu cihazda kullanılamaz" || txt === "Unavailable on this device") {
+                    if (txt === "Bu cihazda kullanılamaz" || txt === "Kullanılamaz" || txt === "Unavailable on this device") {
                       el.textContent = desired; el.setAttribute("data-lt-speed-label", "1");
                     } else if (el.getAttribute("data-lt-speed-label") === "1" && txt !== desired) {
                       el.textContent = desired;
@@ -912,12 +912,12 @@ jobs:
             function injectDislikeIntoNativeLabel() {
               if (!cfg.returnYouTubeDislike || rydCount === null || !isPlayerControlsVisible()) return;
               var desiredText = formatCompact(rydCount);
-              var nodes = document.querySelectorAll("ytlr-player-controls-content yt-formatted-string, ytlr-player-controls-content span, ytlr-watch-default yt-formatted-string");
+              var nodes = document.querySelectorAll("ytlr-player-controls-content yt-formatted-string, ytlr-player-controls-content span, ytlr-watch-default yt-formatted-string, ytlr-watch-default span, [role='tooltip'] *");
               for (var i = 0; i < nodes.length; i++) {
                 var el = nodes[i];
                 if (!el || el.children.length > 0) continue;
                 var txt = (el.textContent || "").trim();
-                if (txt === "Beğenme" || txt === "Dislike") {
+                if (txt === "Beğenme" || txt === "Beğenmeme" || txt === "Dislike") {
                   el.textContent = desiredText;
                   el.setAttribute("data-lt-ryd", "1");
                 } else if (el.getAttribute("data-lt-ryd") === "1" && txt !== desiredText) {
@@ -978,8 +978,8 @@ jobs:
               img.addEventListener("error", function () {
                 var s = img.src || "";
                 if (s.indexOf("dearrow-thumb.ajay.app") !== -1 && origUrl) img.src = origUrl;
-                else if (s.indexOf("maxresdefault.jpg") !== -1) img.src = s.replace("maxresdefault.jpg", "sddefault.jpg");
                 else if (s.indexOf("sddefault.jpg") !== -1) img.src = s.replace("sddefault.jpg", "hqdefault.jpg");
+                else if (s.indexOf("maxresdefault.jpg") !== -1) img.src = s.replace("maxresdefault.jpg", "hqdefault.jpg");
                 else if (origUrl && img.src !== origUrl) img.src = origUrl;
               });
             }
@@ -994,8 +994,8 @@ jobs:
               var bgs = document.querySelectorAll("[style*='ytimg.com/vi']");
               for (var j = 0; j < bgs.length; j++) {
                 var el = bgs[j], st = el.style.backgroundImage || "";
-                if (/\/(hqdefault|mqdefault|sddefault|default)\.(jpg|webp)/.test(st)) {
-                  el.style.backgroundImage = st.replace(/\/(hqdefault|mqdefault|sddefault|default)\.(jpg|webp)(\?[^)"']*)?/g, "/maxresdefault.jpg");
+                if (/\/(mqdefault|default)\.(jpg|webp)/.test(st)) {
+                  el.style.backgroundImage = st.replace(/\/(mqdefault|default)\.(jpg|webp)(\?[^)"']*)?/g, "/sddefault.jpg");
                 }
               }
             }
@@ -2064,8 +2064,8 @@ jobs:
               }
 
               private fun currentVersion(): String = try {
-                  packageManager.getPackageInfo(packageName, 0).versionName ?: "1.17.0"
-              } catch (_: Exception) { "1.17.0" }
+                  packageManager.getPackageInfo(packageName, 0).versionName ?: "1.18.0"
+              } catch (_: Exception) { "1.18.0" }
 
               private fun parseVer(v: String): List<Int> =
                   v.trim().removePrefix("v").removePrefix("V").split(".").mapNotNull { it.takeWhile { c -> c.isDigit() }.toIntOrNull() }
@@ -2156,14 +2156,27 @@ jobs:
                               if (manual) runOnUiThread { Toast.makeText(this, "Kontrol başarısız (${conn.responseCode})", Toast.LENGTH_SHORT).show() }
                               return@Thread
                           }
-                          val raw = conn.inputStream.bufferedReader().use { it.readText() }
+                          val raw = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                           val json = if (beta) {
                               val arr = org.json.JSONArray(raw)
                               if (arr.length() == 0) return@Thread
                               arr.getJSONObject(0)
                           } else JSONObject(raw)
                           val tag = json.optString("tag_name", "")
-                          val notes = json.optString("body", "").take(600).trim()
+                          val notesRaw = json.optString("body", "")
+                          val notes = notesRaw
+                              .substringBefore("**Full Changelog**")
+                              .substringBefore("Full Changelog:")
+                              .lines()
+                              .map { it.trim() }
+                              .filter { it.isNotEmpty() && !it.startsWith("#") && !it.startsWith("http") }
+                              .joinToString("\n") { line ->
+                                  line.removePrefix("- ").removePrefix("* ")
+                                      .replace("**", "").replace("`", "")
+                                      .let { "• $it" }
+                              }
+                              .take(500)
+                              .trim()
                           val local = currentVersion()
                           val assets = json.optJSONArray("assets")
                           var apkUrl = ""; var apkName = "LiteTubeTV-update.apk"; var expectedSha = ""
@@ -2407,7 +2420,7 @@ jobs:
         run: |
           APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
           keytool -printcert -jarfile "$APK" | grep -E "Owner:|SHA256:" || true
-          VER="${GITHUB_REF_NAME#v}"; case "$VER" in [0-9]*) ;; *) VER="1.17.0";; esac
+          VER="${GITHUB_REF_NAME#v}"; case "$VER" in [0-9]*) ;; *) VER="1.18.0";; esac
           mv "$APK" "LiteTubeTV-v${VER}.apk"
 
       - name: Release APK yükle (Artifact)
@@ -2419,13 +2432,12 @@ jobs:
       - name: GitHub Release oluştur ve APK ekle
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.17.0
-          name: LiteTube TV v1.17.0
+          tag_name: v1.18.0
+          name: LiteTube TV v1.18.0
           files: LiteTubeTV-v*.apk
           body: |
-            ### Yenilikler (v1.17.0)
-            - Varsayılan User-Agent güncel **Cobalt 27.lts.10** Android TV profiline yükseltildi (yeni TVHTML5 arayüzü, gerçek oynatıcı ve alt video seçici gradyanları, akıcı animasyonlar)
-            - Sesli arama / mikrofon desteği için `RECORD_AUDIO` izni ve WebView `onPermissionRequest` onayı eklendi
-            - Dislike sayacı artık `"Beğenme (28)"` yerine doğrudan sayı olarak (`28`) gösterilir
-            - Ana sayfa ve tüm menülerdeki yazılara yayılan özel `text-shadow` ve sahte siyah gradyan katmanları kaldırıldı
-          generate_release_notes: true
+            - Güncelleme penceresindeki bozuk Türkçe karakterler UTF-8 okumasıyla düzeltildi
+            - Güncelleme notlarından Markdown sembolleri ve "Full Changelog" satırı temizlendi
+            - Kapak görselleri artık `sddefault.jpg` + `hqdefault.jpg` güvenli geçişiyle 404 beklemeden hızlı yükleniyor
+            - Cobalt 27 için Dislike sayısı ve oynatıcı içi Hız etiketi seçicileri genişletildi
+          generate_release_notes: false
