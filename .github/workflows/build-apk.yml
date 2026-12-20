@@ -2368,7 +2368,7 @@ jobs:
               inner class TvBridge {
                   @JavascriptInterface fun getConfigJson(): String = prefs.getString(CONFIG_KEY, "{}") ?: "{}"
                   @JavascriptInterface fun saveConfigJson(json: String) { prefs.edit().putString(CONFIG_KEY, json).apply() }
-                  @JavascriptInterface fun getVersionName(): String = getAppVersionName()
+                  @JavascriptInterface fun getVersionName(): String = currentVersion()
                   @JavascriptInterface fun checkUpdatesFromJs() { runOnUiThread { checkForUpdates(true) } }
                   @JavascriptInterface fun clearCacheFromJs() { runOnUiThread {
                       webView.clearCache(true)
