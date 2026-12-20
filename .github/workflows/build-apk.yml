@@ -1,4 +1,4 @@
-name: Build LiteTube TV APK v1.1
+name: Build LiteTube TV APK v1.2
 
 on:
   push:
@@ -73,7 +73,7 @@ jobs:
                   minSdk = 24
                   targetSdk = 34
                   versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
-                  versionName = "1.1.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
+                  versionName = "1.2.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
               }
 
               signingConfigs {
@@ -220,14 +220,13 @@ jobs:
           mkdir -p "app/src/main/assets"
           cat << 'LITETUBE_EOF' > "app/src/main/assets/tvtube.js"
           /*
-           * LiteTube TV v2 - Performans Optimize + Sıfır Harici CDN + Yerel Userscript
+           * LiteTube TV v1.2 - Yerel Userscript + TizenTube Tarzı Native Ayarlar Paneli
            */
           (function () {
             "use strict";
             if (window.__LITETUBE_LOADED__) return;
             window.__LITETUBE_LOADED__ = true;
 
-            // WebView otomasyon izini gizle
             try {
               Object.defineProperty(navigator, "webdriver", { get: () => undefined });
             } catch (_) {}
@@ -247,62 +246,69 @@ jobs:
               hideShorts: true,
               oledBlack: true,
               hideEndCards: true,
+              reduceAnimations: true,
+              toastNotify: true,
+              defaultQuality: "auto",
               playbackSpeed: 1.0,
               autoLoop: false,
-              toastNotify: true
+              subtitleLang: "off",
+              subtitleSize: "normal"
             };
 
-            function readBridgeConfig() {
+            function getBridge() {
+              return window.LiteTubeBridge || null;
+            }
+
+            function readCfg() {
               try {
-                if (window.LiteTubeBridge && window.LiteTubeBridge.getConfigJson) {
-                  return Object.assign({}, DEFAULT_CFG, JSON.parse(window.LiteTubeBridge.getConfigJson()));
+                const b = getBridge();
+                if (b && b.getConfigJson) {
+                  return Object.assign({}, DEFAULT_CFG, JSON.parse(b.getConfigJson()));
                 }
               } catch (_) {}
               return Object.assign({}, DEFAULT_CFG);
             }
 
-            let cfg = readBridgeConfig();
+            let cfg = readCfg();
 
-            // silent=true iken popup gösterme (sayfa yüklenirken sürekli bildirim çıkmasını engeller)
-            window.__updateLiteTubeConfig = function (newCfgJson, silent) {
+            function saveCfg() {
               try {
-                const parsed = typeof newCfgJson === "string" ? JSON.parse(newCfgJson) : newCfgJson;
-                cfg = Object.assign({}, DEFAULT_CFG, parsed);
+                const b = getBridge();
+                if (b && b.saveConfigJson) {
+                  b.saveConfigJson(JSON.stringify(cfg));
+                }
+              } catch (_) {}
+              applyStyles();
+              applyVideoSettings(true);
+              applyQuality(true);
+              applySubtitles();
+            }
+
+            window.__updateLiteTubeConfig = function (json, silent) {
+              try {
+                const p = typeof json === "string" ? JSON.parse(json) : json;
+                cfg = Object.assign({}, DEFAULT_CFG, p);
                 applyStyles();
                 applyVideoSettings(true);
-                if (!silent) {
-                  showToast("Ayarlar kaydedildi");
-                }
+                applyQuality(true);
+                applySubtitles();
+                if (!silent) showToast("Ayarlar kaydedildi");
               } catch (_) {}
             };
 
-            // TV dostu bildirim balonu (yalnızca gerçek olaylarda)
+            // ---------------- Toast Bildirimi ----------------
             let toastEl = null;
             let toastTimer = null;
             function showToast(msg) {
-              if (!cfg.toastNotify || !msg) return;
-              if (!document.body) return;
+              if (!cfg.toastNotify || !msg || !document.body) return;
               if (!toastEl) {
                 toastEl = document.createElement("div");
-                toastEl.id = "litetube-toast";
-                toastEl.style.cssText = [
-                  "position:fixed",
-                  "bottom:36px",
-                  "left:50%",
-                  "transform:translateX(-50%)",
-                  "background:rgba(16,16,20,0.92)",
-                  "color:#fff",
-                  "border:1px solid rgba(255,255,255,0.22)",
-                  "padding:10px 22px",
-                  "border-radius:999px",
-                  "font-size:17px",
-                  "font-family:Roboto,Arial,sans-serif",
-                  "font-weight:500",
-                  "z-index:2147483647",
-                  "pointer-events:none",
-                  "opacity:0",
-                  "transition:opacity 0.2s ease"
-                ].join(";");
+                toastEl.id = "lt-toast";
+                toastEl.style.cssText =
+                  "position:fixed;bottom:34px;left:50%;transform:translateX(-50%);" +
+                  "background:rgba(16,16,22,0.92);color:#fff;border:1px solid rgba(255,255,255,0.22);" +
+                  "padding:10px 22px;border-radius:999px;font:500 17px Roboto,Arial,sans-serif;" +
+                  "z-index:2147483647;pointer-events:none;opacity:0;transition:opacity .18s ease;";
                 document.body.appendChild(toastEl);
               }
               toastEl.textContent = msg;
@@ -313,106 +319,140 @@ jobs:
               }, 1800);
             }
 
-            // Hafif CSS (Android TV'de donma yapan ağır :has() seçicileri tamamen kaldırıldı)
+            // ---------------- CSS & Hızlandırma ----------------
             function applyStyles() {
-              let style = document.getElementById("litetube-style");
-              if (!style) {
-                style = document.createElement("style");
-                style.id = "litetube-style";
-                (document.head || document.documentElement).appendChild(style);
+              let st = document.getElementById("lt-style");
+              if (!st) {
+                st = document.createElement("style");
+                st.id = "lt-style";
+                (document.head || document.documentElement).appendChild(st);
               }
-
-              const rules = [];
+              const r = [];
               if (cfg.oledBlack) {
-                rules.push(
-                  "html, body, ytlr-app, .ytlr-app__background { background-color: #000000 !important; }"
-                );
+                r.push("html,body,ytlr-app,.ytlr-app__background{background:#000!important;}");
               }
               if (cfg.adBlock) {
-                rules.push(
-                  "ytlr-ad-slot-renderer, ytlr-promoted-sparkles-web-renderer, " +
-                  ".ytp-ad-overlay-container, .ytp-ad-message-container { display: none !important; }"
+                r.push(
+                  "ytlr-ad-slot-renderer,ytlr-promoted-sparkles-web-renderer,.ytp-ad-overlay-container,.ytp-ad-message-container{display:none!important;}"
                 );
               }
               if (cfg.hideShorts) {
-                rules.push(
-                  "ytlr-reel-shelf-renderer, ytlr-guide-entry-renderer[aria-label*='Shorts'] { display: none !important; }"
+                r.push(
+                  "ytlr-reel-shelf-renderer,ytlr-guide-entry-renderer[aria-label*='Shorts']{display:none!important;}"
                 );
               }
               if (cfg.hideEndCards) {
-                rules.push(
-                  ".ytp-ce-element, .ytlr-endscreen-renderer { display: none !important; }"
+                r.push(".ytp-ce-element,.ytlr-endscreen-renderer{display:none!important;}");
+              }
+              if (cfg.reduceAnimations) {
+                r.push(
+                  "ytlr-tile-renderer,ytlr-button-renderer{transition-duration:0.06s!important;box-shadow:none!important;}"
                 );
               }
-              style.textContent = rules.join("\n");
+              if (cfg.subtitleSize === "small") {
+                r.push(".ytp-caption-segment{font-size:0.8em!important;}");
+              } else if (cfg.subtitleSize === "large") {
+                r.push(".ytp-caption-segment{font-size:1.35em!important;}");
+              }
+              st.textContent = r.join("\n");
             }
 
-            // Güvenli ve hafif reklam atlama (videoları dondurmadan)
+            // ---------------- Reklam Engelleme ----------------
             let adWasMuted = null;
             let lastSkipClick = 0;
 
             function handleAds() {
               if (!cfg.adBlock) return;
               const now = Date.now();
-
-              // Atla butonu varsa tıkla
               if (now - lastSkipClick > 1000) {
-                const skipBtn = document.querySelector(
-                  ".ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-skip-ad-button, button[aria-label*='Atla'], button[aria-label*='Skip ad']"
+                const btn = document.querySelector(
+                  ".ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button,button[aria-label*='Atla'],button[aria-label*='Skip ad']"
                 );
-                if (skipBtn && skipBtn.offsetParent !== null) {
-                  skipBtn.click();
+                if (btn && btn.offsetParent !== null) {
+                  btn.click();
                   lastSkipClick = now;
                   showToast("Reklam atlandı");
                   return;
                 }
               }
-
               const player = document.querySelector(".html5-video-player");
               const video = document.querySelector("video");
               if (!player || !video) return;
 
-              const isAd = player.classList.contains("ad-showing");
-              if (isAd) {
-                if (adWasMuted === null) {
-                  adWasMuted = video.muted;
-                }
+              if (player.classList.contains("ad-showing")) {
+                if (adWasMuted === null) adWasMuted = video.muted;
                 if (!video.muted) video.muted = true;
-                // Güvenli hızlandırma (currentTime=duration bazı Android TV'lerde player'ı dondurur)
-                if (video.playbackRate < 8) {
-                  video.playbackRate = 8;
-                }
+                if (video.playbackRate < 8) video.playbackRate = 8;
               } else if (adWasMuted !== null) {
                 video.muted = adWasMuted;
                 adWasMuted = null;
-                const targetSpeed = (typeof cfg.playbackSpeed === "number" && cfg.playbackSpeed > 0) ? cfg.playbackSpeed : 1.0;
-                video.playbackRate = targetSpeed;
+                video.playbackRate = cfg.playbackSpeed > 0 ? cfg.playbackSpeed : 1.0;
               }
             }
 
-            // Video hızı ve döngü (sadece gerektiğinde dokun)
+            // ---------------- Oynatıcı: Hız / Döngü / Varsayılan Kalite / Altyazı ----------------
+            let lastQualityVid = null;
+
             function applyVideoSettings(force) {
               const video = document.querySelector("video");
               if (!video) return;
               const player = document.querySelector(".html5-video-player");
               if (player && player.classList.contains("ad-showing")) return;
 
-              const targetSpeed = (typeof cfg.playbackSpeed === "number" && cfg.playbackSpeed > 0) ? cfg.playbackSpeed : 1.0;
-              if ((force || targetSpeed !== 1.0) && Math.abs(video.playbackRate - targetSpeed) > 0.05) {
-                video.playbackRate = targetSpeed;
+              const target = cfg.playbackSpeed > 0 ? cfg.playbackSpeed : 1.0;
+              if ((force || target !== 1.0) && Math.abs(video.playbackRate - target) > 0.05) {
+                video.playbackRate = target;
               }
-              const wantLoop = !!cfg.autoLoop;
-              if (video.loop !== wantLoop) {
-                video.loop = wantLoop;
+              if (video.loop !== !!cfg.autoLoop) {
+                video.loop = !!cfg.autoLoop;
               }
             }
 
-            // SponsorBlock
+            function applyQuality(force) {
+              if (!cfg.defaultQuality || cfg.defaultQuality === "auto") return;
+              const vid = getVideoId();
+              if (!vid) return;
+              if (!force && vid === lastQualityVid) return;
+
+              try {
+                const player = document.querySelector(".html5-video-player");
+                if (player) {
+                  if (typeof player.setPlaybackQualityRange === "function") {
+                    player.setPlaybackQualityRange(cfg.defaultQuality, cfg.defaultQuality);
+                    lastQualityVid = vid;
+                  } else if (typeof player.setPlaybackQuality === "function") {
+                    player.setPlaybackQuality(cfg.defaultQuality);
+                    lastQualityVid = vid;
+                  }
+                }
+              } catch (_) {}
+            }
+
+            function applySubtitles() {
+              try {
+                const player = document.querySelector(".html5-video-player");
+                if (!player) return;
+                if (cfg.subtitleLang === "off") {
+                  if (typeof player.unloadModule === "function") player.unloadModule("captions");
+                  return;
+                }
+                if (typeof player.loadModule === "function") player.loadModule("captions");
+                if (cfg.subtitleLang !== "auto" && typeof player.setOption === "function") {
+                  player.setOption("captions", "track", { languageCode: cfg.subtitleLang });
+                }
+              } catch (_) {}
+            }
+
+            // ---------------- Video ID, SponsorBlock, DeArrow ----------------
+            function getVideoId() {
+              const m = location.href.match(/[?&]v=([a-zA-Z0-9_-]{11})/) || location.href.match(/\/watch\/([a-zA-Z0-9_-]{11})/);
+              return m ? m[1] : null;
+            }
+
             let lastVideoId = null;
             let sbSegments = [];
             let lastSbSkip = 0;
-
-            const SB_LABELS = {
+            const SB_LABEL = {
               sponsor: "Sponsor atlandı",
               intro: "Giriş atlandı",
               outro: "Çıkış atlandı",
@@ -423,12 +463,7 @@ jobs:
               filler: "Doldurma sahnesi atlandı"
             };
 
-            function getVideoId() {
-              const m = location.href.match(/[?&]v=([a-zA-Z0-9_-]{11})/) || location.href.match(/\/watch\/([a-zA-Z0-9_-]{11})/);
-              return m ? m[1] : null;
-            }
-
-            function sbCategories() {
+            function sbCats() {
               const c = [];
               if (cfg.sbSponsor) c.push("sponsor");
               if (cfg.sbIntro) c.push("intro");
@@ -444,15 +479,18 @@ jobs:
             async function loadSponsorBlock(vid) {
               sbSegments = [];
               if (!cfg.sponsorBlock || !vid) return;
-              const cats = sbCategories();
+              const cats = sbCats();
               if (!cats.length) return;
               try {
-                const url = "https://sponsor.ajay.app/api/skipSegments?videoID=" + encodeURIComponent(vid) +
-                  "&categories=" + encodeURIComponent(JSON.stringify(cats));
-                const res = await fetch(url);
-                if (res.ok) {
-                  const data = await res.json();
-                  if (Array.isArray(data)) sbSegments = data;
+                const r = await fetch(
+                  "https://sponsor.ajay.app/api/skipSegments?videoID=" +
+                    encodeURIComponent(vid) +
+                    "&categories=" +
+                    encodeURIComponent(JSON.stringify(cats))
+                );
+                if (r.ok) {
+                  const d = await r.json();
+                  if (Array.isArray(d)) sbSegments = d;
                 }
               } catch (_) {}
             }
@@ -464,45 +502,557 @@ jobs:
               const t = video.currentTime;
               const now = Date.now();
               if (now - lastSbSkip < 1500) return;
-
               for (let i = 0; i < sbSegments.length; i++) {
                 const seg = sbSegments[i];
-                const start = seg.segment[0];
-                const end = seg.segment[1];
-                if (t >= start && t < end - 0.5) {
-                  video.currentTime = Math.min(end, video.duration - 0.1);
+                if (t >= seg.segment[0] && t < seg.segment[1] - 0.5) {
+                  video.currentTime = Math.min(seg.segment[1], video.duration - 0.1);
                   lastSbSkip = now;
-                  showToast(SB_LABELS[seg.category] || "Bölüm atlandı");
+                  showToast(SB_LABEL[seg.category] || "Bölüm atlandı");
                   break;
                 }
               }
             }
 
-            // YouTube TV native geri tuşu (Escape event)
-            window.__litetubePressBack = function () {
+            async function loadDeArrow(vid) {
+              if (!cfg.deArrow || !vid) return;
               try {
-                const evDown = new KeyboardEvent("keydown", {
-                  key: "Escape", code: "Escape", keyCode: 27, which: 27, bubbles: true, cancelable: true
+                const r = await fetch("https://sponsor.ajay.app/api/branding?videoID=" + encodeURIComponent(vid));
+                if (!r.ok) return;
+                const d = await r.json();
+                if (d && Array.isArray(d.titles) && d.titles[0] && d.titles[0].title) {
+                  const clean = d.titles[0].title.replace(/^>/, "");
+                  const el = document.querySelector("ytlr-video-title-renderer, .ytlr-watch-metadata__title");
+                  if (el && clean) el.textContent = clean;
+                }
+              } catch (_) {}
+            }
+
+            // ---------------- Native YouTube TV "Ayarlar" Menüsüne Entegre Satır ----------------
+            // Fotoğraftaki TizenTube Ayarları gibi YouTube'un kendi Ayarlar ekranına yerleşir.
+            function injectIntoNativeSettings() {
+              if (document.getElementById("lt-native-settings-item")) return;
+              const lists = document.querySelectorAll("ytlr-settings-list-renderer, ytlr-vertical-list-renderer, [role='list']");
+              for (let i = 0; i < lists.length; i++) {
+                const container = lists[i];
+                const txt = (container.textContent || "");
+                if (
+                  txt.indexOf("YouTube Premium") !== -1 ||
+                  txt.indexOf("Önizlemeler") !== -1 ||
+                  txt.indexOf("Kısıtlı mod") !== -1 ||
+                  txt.indexOf("Previews") !== -1 ||
+                  txt.indexOf("Restricted Mode") !== -1
+                ) {
+                  const row = document.createElement("div");
+                  row.id = "lt-native-settings-item";
+                  row.tabIndex = 0;
+                  row.textContent = "LiteTube Ayarları";
+                  row.style.cssText =
+                    "display:flex;align-items:center;padding:18px 28px;margin:6px 0 12px 0;" +
+                    "border-radius:14px;background:rgba(255,255,255,0.12);color:#fff;" +
+                    "font:600 22px Roboto,Arial,sans-serif;cursor:pointer;outline:none;" +
+                    "transition:background .12s,color .12s;";
+                  row.addEventListener("focus", function () {
+                    row.style.background = "#ffffff";
+                    row.style.color = "#0f0f14";
+                  });
+                  row.addEventListener("blur", function () {
+                    row.style.background = "rgba(255,255,255,0.12)";
+                    row.style.color = "#ffffff";
+                  });
+                  row.addEventListener("click", openDrawer);
+                  row.addEventListener("keydown", function (e) {
+                    if (e.key === "Enter" || e.keyCode === 13) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      openDrawer();
+                    }
+                  });
+                  container.insertBefore(row, container.firstChild);
+                  break;
+                }
+              }
+            }
+
+            // ---------------- TizenTube Tarzı Sağ Yan Ayarlar Çekmecesi ----------------
+            const ICONS = {
+              ad: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9 12h6M12 9v6"/></svg>',
+              sb: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L4 6v6c0 5 3.5 9.5 8 10 4.5-.5 8-5 8-10V6l-8-4z"/><path d="M9 12l2 2 4-4"/></svg>',
+              eye: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18"/><path d="M10.6 10.6A2 2 0 0013.4 13.4"/><path d="M2 12s3.6-7 10-7c1.8 0 3.4.5 4.8 1.3M22 12s-3.6 7-10 7c-1.8 0-3.4-.5-4.8-1.3"/></svg>',
+              play: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3V9z"/></svg>',
+              sub: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v14H4z"/><path d="M7 10h6M7 14h10"/></svg>',
+              ui: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
+              zap: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>',
+              gear: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1-2 2-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V20h-2.8v-.2a1.6 1.6 0 00-1-1.5 1.6 1.6 0 00-1.8.3l-.1.1-2-2 .1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H4v-2.8h.2a1.6 1.6 0 001.5-1 1.6 1.6 0 00-.3-1.8l-.1-.1 2-2 .1.1a1.6 1.6 0 001.8.3h.1a1.6 1.6 0 001-1.5V4h2.8v.2a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1 2 2-.1.1a1.6 1.6 0 00-.3 1.8v.1a1.6 1.6 0 001.5 1h.2v2.8h-.2a1.6 1.6 0 00-1.5 1z"/></svg>',
+              info: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>'
+            };
+
+            let drawerEl = null;
+            let drawerOpen = false;
+            let menuStack = [];
+            let focusIndex = 0;
+
+            function getAppVersion() {
+              try {
+                const b = getBridge();
+                if (b && b.getVersion) return b.getVersion();
+              } catch (_) {}
+              return "1.2";
+            }
+
+            function getMenus() {
+              const qLabels = {
+                auto: "Otomatik",
+                hd2160: "2160p (4K)",
+                hd1440: "1440p (2K)",
+                hd1080: "1080p (FHD)",
+                hd720: "720p (HD)",
+                large: "480p",
+                medium: "360p"
+              };
+              const subLabels = { off: "Kapalı", tr: "Türkçe", en: "İngilizce", auto: "Otomatik" };
+              const szLabels = { small: "Küçük", normal: "Normal", large: "Büyük" };
+
+              return {
+                main: {
+                  title: "LiteTube Ayarları",
+                  subtitle: "Yerel & reklamsız özel TV sürümü",
+                  items: [
+                    { icon: "ad", label: "Reklam Engelleme", type: "toggle", key: "adBlock" },
+                    { icon: "sb", label: "SponsorBlock Ayarları", type: "sub", target: "sb" },
+                    { icon: "eye", label: "DeArrow Ayarları", type: "sub", target: "dearrow" },
+                    { icon: "play", label: "Video Oynatıcı Ayarları", type: "sub", target: "player" },
+                    { icon: "sub", label: "Altyazı Ayarları", type: "sub", target: "sub" },
+                    { icon: "ui", label: "Kullanıcı Arayüzü Ayarları", type: "sub", target: "ui" },
+                    { icon: "zap", label: "Performans & Hızlandırma", type: "sub", target: "perf" },
+                    { icon: "gear", label: "Çeşitli Ayarlar", type: "sub", target: "misc" },
+                    { icon: "info", label: "LiteTube TV Sürümü", desc: "Geçerli sürüm: " + getAppVersion(), type: "info" }
+                  ]
+                },
+                sb: {
+                  title: "SponsorBlock Ayarları",
+                  subtitle: "Topluluk tabanlı bölüm atlama",
+                  items: [
+                    { icon: "sb", label: "SponsorBlock Aktif", type: "toggle", key: "sponsorBlock" },
+                    { icon: "sb", label: "Sponsor", type: "toggle", key: "sbSponsor" },
+                    { icon: "sb", label: "Giriş (Intro)", type: "toggle", key: "sbIntro" },
+                    { icon: "sb", label: "Çıkış (Outro)", type: "toggle", key: "sbOutro" },
+                    { icon: "sb", label: "Kendi Tanıtımı", type: "toggle", key: "sbSelfPromo" },
+                    { icon: "sb", label: "Abone / Beğen Hatırlatması", type: "toggle", key: "sbInteraction" },
+                    { icon: "sb", label: "Önizleme", type: "toggle", key: "sbPreview" },
+                    { icon: "sb", label: "Müzik Dışı Kısım", type: "toggle", key: "sbMusicOfftopic" },
+                    { icon: "sb", label: "Doldurma (Filler)", type: "toggle", key: "sbFiller" }
+                  ]
+                },
+                dearrow: {
+                  title: "DeArrow Ayarları",
+                  subtitle: "Tık tuzağı başlıkları sadeleştir",
+                  items: [
+                    { icon: "eye", label: "DeArrow Başlık Temizleme", type: "toggle", key: "deArrow" }
+                  ]
+                },
+                player: {
+                  title: "Video Oynatıcı Ayarları",
+                  subtitle: "Kalite, hız ve oynatma kontrolleri",
+                  items: [
+                    { icon: "play", label: "Varsayılan Video Kalitesi", desc: qLabels[cfg.defaultQuality] || "Otomatik", type: "sub", target: "quality" },
+                    { icon: "play", label: "Varsayılan Oynatma Hızı", desc: cfg.playbackSpeed + "x", type: "sub", target: "speed" },
+                    { icon: "play", label: "Video Döngü (Loop)", type: "toggle", key: "autoLoop" },
+                    { icon: "play", label: "Bitiş Ekranı Kartlarını Gizle", type: "toggle", key: "hideEndCards" }
+                  ]
+                },
+                quality: {
+                  title: "Varsayılan Video Kalitesi",
+                  subtitle: "Her video bu kalitede başlatılır",
+                  items: [
+                    ["auto", "Otomatik (YouTube)"],
+                    ["hd2160", "2160p (4K)"],
+                    ["hd1440", "1440p (2K)"],
+                    ["hd1080", "1080p (Full HD)"],
+                    ["hd720", "720p (HD)"],
+                    ["large", "480p"],
+                    ["medium", "360p"]
+                  ].map(function (p) {
+                    return {
+                      icon: "play",
+                      label: p[1],
+                      type: "choice",
+                      selected: cfg.defaultQuality === p[0],
+                      onSelect: function () {
+                        cfg.defaultQuality = p[0];
+                        saveCfg();
+                        showToast("Kalite: " + p[1]);
+                        renderDrawer();
+                      }
+                    };
+                  })
+                },
+                speed: {
+                  title: "Oynatma Hızı",
+                  subtitle: "Varsayılan video hızı",
+                  items: [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5].map(function (s) {
+                    return {
+                      icon: "play",
+                      label: s + "x",
+                      type: "choice",
+                      selected: Math.abs(cfg.playbackSpeed - s) < 0.01,
+                      onSelect: function () {
+                        cfg.playbackSpeed = s;
+                        saveCfg();
+                        showToast("Hız: " + s + "x");
+                        renderDrawer();
+                      }
+                    };
+                  })
+                },
+                sub: {
+                  title: "Altyazı Ayarları",
+                  subtitle: "Varsayılan dil ve boyut",
+                  items: [
+                    { icon: "sub", label: "Altyazı Dili", desc: subLabels[cfg.subtitleLang] || "Kapalı", type: "sub", target: "sublang" },
+                    { icon: "sub", label: "Altyazı Boyutu", desc: szLabels[cfg.subtitleSize] || "Normal", type: "sub", target: "subsize" }
+                  ]
+                },
+                sublang: {
+                  title: "Altyazı Dili",
+                  subtitle: "Seçili dil otomatik yüklenir",
+                  items: [
+                    ["off", "Kapalı"],
+                    ["tr", "Türkçe"],
+                    ["en", "İngilizce"],
+                    ["auto", "Otomatik"]
+                  ].map(function (p) {
+                    return {
+                      icon: "sub",
+                      label: p[1],
+                      type: "choice",
+                      selected: cfg.subtitleLang === p[0],
+                      onSelect: function () {
+                        cfg.subtitleLang = p[0];
+                        saveCfg();
+                        showToast("Altyazı: " + p[1]);
+                        renderDrawer();
+                      }
+                    };
+                  })
+                },
+                subsize: {
+                  title: "Altyazı Boyutu",
+                  subtitle: "Ekrandaki yazı boyutu",
+                  items: [
+                    ["small", "Küçük"],
+                    ["normal", "Normal"],
+                    ["large", "Büyük"]
+                  ].map(function (p) {
+                    return {
+                      icon: "sub",
+                      label: p[1],
+                      type: "choice",
+                      selected: cfg.subtitleSize === p[0],
+                      onSelect: function () {
+                        cfg.subtitleSize = p[0];
+                        saveCfg();
+                        renderDrawer();
+                      }
+                    };
+                  })
+                },
+                ui: {
+                  title: "Kullanıcı Arayüzü Ayarları",
+                  subtitle: "Görünüm, OLED ve ekran araçları",
+                  items: [
+                    { icon: "ui", label: "OLED Gerçek Siyah", type: "toggle", key: "oledBlack" },
+                    { icon: "ui", label: "Shorts Gizle", type: "toggle", key: "hideShorts" },
+                    { icon: "ui", label: "Bildirim Balonları", type: "toggle", key: "toastNotify" },
+                    {
+                      icon: "ui",
+                      label: "Köşe Saat Göstergesi",
+                      desc: "Aç / Kapat",
+                      type: "action",
+                      onSelect: function () {
+                        const b = getBridge();
+                        if (b && b.toggleClock) b.toggleClock();
+                        showToast("Saat ayarı değiştirildi");
+                      }
+                    },
+                    {
+                      icon: "ui",
+                      label: "Ekran Karartma",
+                      desc: "Seçmek için tıkla",
+                      type: "action",
+                      onSelect: function () {
+                        const b = getBridge();
+                        if (b && b.openDimmerDialog) b.openDimmerDialog();
+                      }
+                    }
+                  ]
+                },
+                perf: {
+                  title: "Performans & Hızlandırma",
+                  subtitle: "Düşük donanımlı TV'ler için",
+                  items: [
+                    { icon: "zap", label: "Hafif Animasyon Modu", desc: "Ağır gölge & geçişleri kapat", type: "toggle", key: "reduceAnimations" },
+                    {
+                      icon: "zap",
+                      label: "Sayfayı Yenile",
+                      type: "action",
+                      onSelect: function () {
+                        closeDrawer();
+                        location.reload();
+                      }
+                    },
+                    {
+                      icon: "zap",
+                      label: "Önbelleği Temizle",
+                      type: "action",
+                      onSelect: function () {
+                        const b = getBridge();
+                        if (b && b.clearCacheOnly) b.clearCacheOnly();
+                        showToast("Önbellek temizlendi");
+                      }
+                    }
+                  ]
+                },
+                misc: {
+                  title: "Çeşitli Ayarlar",
+                  subtitle: "Cihaz kimliği, başlangıç ve uyku",
+                  items: [
+                    {
+                      icon: "gear",
+                      label: "Cihaz Kimliği (User-Agent)",
+                      desc: "Bot ekranı için profil değiştir",
+                      type: "action",
+                      onSelect: function () {
+                        const b = getBridge();
+                        if (b && b.openUserAgentDialog) b.openUserAgentDialog();
+                      }
+                    },
+                    {
+                      icon: "gear",
+                      label: "Başlangıç Sayfası",
+                      type: "action",
+                      onSelect: function () {
+                        const b = getBridge();
+                        if (b && b.openStartPageDialog) b.openStartPageDialog();
+                      }
+                    },
+                    {
+                      icon: "gear",
+                      label: "Uyku Zamanlayıcısı",
+                      type: "action",
+                      onSelect: function () {
+                        const b = getBridge();
+                        if (b && b.openSleepTimerDialog) b.openSleepTimerDialog();
+                      }
+                    },
+                    {
+                      icon: "gear",
+                      label: "Çıkış Yap (Çerezleri Sil)",
+                      type: "action",
+                      onSelect: function () {
+                        const b = getBridge();
+                        if (b && b.logoutAndClear) b.logoutAndClear();
+                      }
+                    }
+                  ]
+                }
+              };
+            }
+
+            function ensureDrawer() {
+              if (drawerEl) return;
+              const style = document.createElement("style");
+              style.id = "lt-drawer-style";
+              style.textContent =
+                "#lt-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:2147483640;display:none;align-items:center;justify-content:flex-end;padding:24px;}" +
+                "#lt-drawer{width:410px;max-width:92vw;max-height:92vh;background:rgba(28,28,40,0.96);backdrop-filter:blur(18px);" +
+                "border:1px solid rgba(255,255,255,0.12);border-radius:26px;padding:26px 22px;box-sizing:border-box;" +
+                "display:flex;flex-direction:column;font-family:Roboto,Arial,sans-serif;color:#fff;overflow:hidden;}" +
+                "#lt-drawer-title{font-size:26px;font-weight:700;margin:0 0 4px 4px;}" +
+                "#lt-drawer-sub{font-size:15px;color:rgba(255,255,255,0.72);margin:0 0 18px 4px;}" +
+                "#lt-drawer-list{overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px;}" +
+                ".lt-row{display:flex;align-items:center;gap:14px;padding:15px 18px;border-radius:16px;" +
+                "background:rgba(255,255,255,0.11);color:#f5f5f7;cursor:pointer;transition:background .1s,color .1s;}" +
+                ".lt-row.focused{background:#f5f5f7;color:#111116;}" +
+                ".lt-row-icon{display:flex;align-items:center;justify-content:center;flex-shrink:0;opacity:0.95;}" +
+                ".lt-row-text{flex:1;min-width:0;}" +
+                ".lt-row-label{font-size:18px;font-weight:600;line-height:1.25;}" +
+                ".lt-row-desc{font-size:13px;opacity:0.78;margin-top:2px;}" +
+                ".lt-row-end{font-size:20px;font-weight:600;opacity:0.85;flex-shrink:0;}" +
+                ".lt-check{width:20px;height:20px;border-radius:5px;border:2px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;}" +
+                ".lt-check.on{background:currentColor;color:#1a1a24;}" +
+                ".lt-row.focused .lt-check.on{background:#111116;color:#fff;}";
+              (document.head || document.documentElement).appendChild(style);
+
+              drawerEl = document.createElement("div");
+              drawerEl.id = "lt-overlay";
+              drawerEl.innerHTML =
+                '<div id="lt-drawer">' +
+                '<div id="lt-drawer-title"></div>' +
+                '<div id="lt-drawer-sub"></div>' +
+                '<div id="lt-drawer-list"></div>' +
+                "</div>";
+              drawerEl.addEventListener("click", function (e) {
+                if (e.target === drawerEl) closeDrawer();
+              });
+              document.body.appendChild(drawerEl);
+            }
+
+            function renderDrawer() {
+              ensureDrawer();
+              const menus = getMenus();
+              const key = menuStack[menuStack.length - 1] || "main";
+              const menu = menus[key] || menus.main;
+
+              document.getElementById("lt-drawer-title").textContent = menu.title;
+              document.getElementById("lt-drawer-sub").textContent = menu.subtitle || "";
+              const list = document.getElementById("lt-drawer-list");
+              list.innerHTML = "";
+
+              if (focusIndex >= menu.items.length) focusIndex = 0;
+              if (focusIndex < 0) focusIndex = 0;
+
+              menu.items.forEach(function (item, idx) {
+                const row = document.createElement("div");
+                row.className = "lt-row" + (idx === focusIndex ? " focused" : "");
+
+                const icon = document.createElement("div");
+                icon.className = "lt-row-icon";
+                icon.innerHTML = ICONS[item.icon] || ICONS.gear;
+
+                const text = document.createElement("div");
+                text.className = "lt-row-text";
+                const lbl = document.createElement("div");
+                lbl.className = "lt-row-label";
+                lbl.textContent = item.label;
+                text.appendChild(lbl);
+                if (item.desc) {
+                  const d = document.createElement("div");
+                  d.className = "lt-row-desc";
+                  d.textContent = item.desc;
+                  text.appendChild(d);
+                }
+
+                const end = document.createElement("div");
+                end.className = "lt-row-end";
+                if (item.type === "toggle") {
+                  const cb = document.createElement("div");
+                  cb.className = "lt-check" + (cfg[item.key] ? " on" : "");
+                  cb.textContent = cfg[item.key] ? "✓" : "";
+                  end.appendChild(cb);
+                } else if (item.type === "choice") {
+                  end.textContent = item.selected ? "●" : "○";
+                } else if (item.type === "sub" || item.type === "action") {
+                  end.textContent = "›";
+                }
+
+                row.appendChild(icon);
+                row.appendChild(text);
+                row.appendChild(end);
+                row.addEventListener("click", function () {
+                  focusIndex = idx;
+                  activateItem(item);
                 });
-                const evUp = new KeyboardEvent("keyup", {
-                  key: "Escape", code: "Escape", keyCode: 27, which: 27, bubbles: true, cancelable: true
-                });
-                (document.activeElement || document.body || document).dispatchEvent(evDown);
-                (document.activeElement || document.body || document).dispatchEvent(evUp);
+                list.appendChild(row);
+              });
+
+              const focused = list.querySelector(".lt-row.focused");
+              if (focused && focused.scrollIntoView) {
+                focused.scrollIntoView({ block: "nearest" });
+              }
+            }
+
+            function activateItem(item) {
+              if (!item) return;
+              if (item.type === "toggle") {
+                cfg[item.key] = !cfg[item.key];
+                saveCfg();
+                renderDrawer();
+              } else if (item.type === "sub") {
+                menuStack.push(item.target);
+                focusIndex = 0;
+                renderDrawer();
+              } else if (item.onSelect) {
+                item.onSelect();
+              }
+            }
+
+            function openDrawer() {
+              ensureDrawer();
+              cfg = readCfg();
+              drawerOpen = true;
+              menuStack = ["main"];
+              focusIndex = 0;
+              drawerEl.style.display = "flex";
+              renderDrawer();
+            }
+
+            function closeDrawer() {
+              if (!drawerEl) return;
+              drawerOpen = false;
+              drawerEl.style.display = "none";
+            }
+
+            window.__litetubeOpenSettings = openDrawer;
+            window.__litetubeIsDrawerOpen = function () { return drawerOpen; };
+            window.__litetubeDrawerKey = function (action) {
+              if (!drawerOpen) return false;
+              const menus = getMenus();
+              const key = menuStack[menuStack.length - 1] || "main";
+              const menu = menus[key] || menus.main;
+              if (action === "up") {
+                focusIndex = (focusIndex - 1 + menu.items.length) % menu.items.length;
+                renderDrawer();
+                return true;
+              }
+              if (action === "down") {
+                focusIndex = (focusIndex + 1) % menu.items.length;
+                renderDrawer();
+                return true;
+              }
+              if (action === "ok") {
+                activateItem(menu.items[focusIndex]);
+                return true;
+              }
+              if (action === "back") {
+                if (menuStack.length > 1) {
+                  menuStack.pop();
+                  focusIndex = 0;
+                  renderDrawer();
+                } else {
+                  closeDrawer();
+                }
+                return true;
+              }
+              return false;
+            };
+
+            window.__litetubePressBack = function () {
+              if (drawerOpen) {
+                window.__litetubeDrawerKey("back");
+                return;
+              }
+              try {
+                const target = document.activeElement || document.body || document;
+                target.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", keyCode: 27, which: 27, bubbles: true, cancelable: true }));
+                target.dispatchEvent(new KeyboardEvent("keyup", { key: "Escape", code: "Escape", keyCode: 27, which: 27, bubbles: true, cancelable: true }));
               } catch (_) {}
             };
 
-            // Hafif döngü (1200ms - Android TV'de takılma ve donma yapmaz)
             applyStyles();
             setInterval(function () {
               handleAds();
               applyVideoSettings(false);
+              injectIntoNativeSettings();
 
               const vid = getVideoId();
               if (vid && vid !== lastVideoId) {
                 lastVideoId = vid;
+                lastQualityVid = null;
                 loadSponsorBlock(vid);
+                loadDeArrow(vid);
+                applySubtitles();
               }
+              applyQuality(false);
               checkSponsorBlock();
             }, 1200);
           })();
@@ -516,7 +1066,7 @@ jobs:
           import android.content.Context
           import android.content.SharedPreferences
           import android.graphics.Color
-          import android.graphics.drawable.GradientDrawable
+          import android.os.Build
           import android.os.Bundle
           import android.os.Handler
           import android.os.Looper
@@ -533,7 +1083,6 @@ jobs:
           import android.webkit.WebSettings
           import android.webkit.WebView
           import android.webkit.WebViewClient
-          import android.widget.Button
           import android.widget.FrameLayout
           import android.widget.TextView
           import androidx.appcompat.app.AppCompatActivity
@@ -549,7 +1098,6 @@ jobs:
               private lateinit var webView: WebView
               private lateinit var dimmerView: View
               private lateinit var clockView: TextView
-              private lateinit var settingsButton: Button
               private lateinit var prefs: SharedPreferences
 
               private var customView: View? = null
@@ -560,12 +1108,14 @@ jobs:
               private var clockRunnable: Runnable? = null
               private var cachedUserScript: String = ""
               private var lastBackPressTime = 0L
-              private var isScriptInjectedOnce = false
+
+              @Volatile
+              private var drawerOpenNative = false
 
               companion object {
                   private const val PREFS_NAME = "litetube_prefs"
+                  private const val CONFIG_JSON_KEY = "config_json"
 
-                  // Bot kontrolünü azaltmak için gerçek Smart TV User-Agent profilleri
                   private const val UA_WEBOS =
                       "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.5735.196 Safari/537.36 WebAppManager"
                   private const val UA_TIZEN =
@@ -573,7 +1123,6 @@ jobs:
                   private const val UA_SHIELD =
                       "Mozilla/5.0 (Linux; Android 11; SHIELD Android TV Build/RQ1A.210105.003) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36"
 
-                  // Yalnızca güvenli saf reklam alan adları (video oynatımı bozan alan adları eklenmedi)
                   private val AD_HOSTS = listOf(
                       "doubleclick.net",
                       "pagead2.googlesyndication.com",
@@ -589,24 +1138,20 @@ jobs:
                   prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                   cachedUserScript = assets.open("tvtube.js").bufferedReader().use { it.readText() }
 
-                  rootLayout = FrameLayout(this).apply {
-                      setBackgroundColor(Color.BLACK)
-                  }
+                  rootLayout = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
 
-                  // Donanım hızlandırmalı WebView (video donmalarını önler)
                   webView = WebView(this).apply {
                       setLayerType(View.LAYER_TYPE_HARDWARE, null)
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                          setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
+                      }
                   }
                   setupWebView(webView)
                   rootLayout.addView(
                       webView,
-                      FrameLayout.LayoutParams(
-                          ViewGroup.LayoutParams.MATCH_PARENT,
-                          ViewGroup.LayoutParams.MATCH_PARENT
-                      )
+                      FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                   )
 
-                  // OLED / Gece karartma katmanı
                   dimmerView = View(this).apply {
                       setBackgroundColor(Color.BLACK)
                       isClickable = false
@@ -614,13 +1159,9 @@ jobs:
                   }
                   rootLayout.addView(
                       dimmerView,
-                      FrameLayout.LayoutParams(
-                          ViewGroup.LayoutParams.MATCH_PARENT,
-                          ViewGroup.LayoutParams.MATCH_PARENT
-                      )
+                      FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                   )
 
-                  // Köşe saat göstergesi
                   clockView = TextView(this).apply {
                       setTextColor(Color.argb(210, 255, 255, 255))
                       textSize = 16f
@@ -637,44 +1178,8 @@ jobs:
                       )
                   )
 
-                  // Her zaman kolay erişilebilir, TV dostu Ayarlar butonu (Sol Üst)
-                  val btnBg = GradientDrawable().apply {
-                      setColor(Color.argb(150, 20, 20, 26))
-                      cornerRadius = 40f
-                      setStroke(2, Color.argb(110, 255, 255, 255))
-                  }
-                  settingsButton = Button(this).apply {
-                      text = "⚙ LiteTube"
-                      textSize = 12f
-                      isAllCaps = false
-                      setTextColor(Color.WHITE)
-                      background = btnBg
-                      setPadding(22, 8, 22, 8)
-                      minHeight = 0
-                      minimumHeight = 0
-                      alpha = 0.65f
-                      isFocusable = true
-                      setOnFocusChangeListener { v, hasFocus ->
-                          v.alpha = if (hasFocus) 1.0f else 0.55f
-                          btnBg.setStroke(
-                              if (hasFocus) 4 else 2,
-                              if (hasFocus) Color.RED else Color.argb(110, 255, 255, 255)
-                          )
-                      }
-                      setOnClickListener { showSettingsDialog() }
-                  }
-                  val btnParams = FrameLayout.LayoutParams(
-                      ViewGroup.LayoutParams.WRAP_CONTENT,
-                      ViewGroup.LayoutParams.WRAP_CONTENT,
-                      Gravity.TOP or Gravity.START
-                  ).apply {
-                      setMargins(20, 16, 0, 0)
-                  }
-                  rootLayout.addView(settingsButton, btnParams)
-
                   setContentView(rootLayout)
                   applyVisualOverlays()
-
                   webView.loadUrl(getStartUrl())
               }
 
@@ -706,6 +1211,9 @@ jobs:
                       mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                       userAgentString = selectedUserAgent()
                       cacheMode = WebSettings.LOAD_DEFAULT
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                          offscreenPreRaster = true
+                      }
                   }
 
                   wv.addJavascriptInterface(TvBridge(), "LiteTubeBridge")
@@ -720,10 +1228,7 @@ jobs:
                           customViewCallback = callback
                           rootLayout.addView(
                               view,
-                              FrameLayout.LayoutParams(
-                                  ViewGroup.LayoutParams.MATCH_PARENT,
-                                  ViewGroup.LayoutParams.MATCH_PARENT
-                              )
+                              FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                           )
                           webView.visibility = View.GONE
                       }
@@ -739,18 +1244,15 @@ jobs:
                   }
 
                   wv.webViewClient = object : WebViewClient() {
-                      override fun shouldInterceptRequest(
-                          view: WebView?,
-                          request: WebResourceRequest?
-                      ): WebResourceResponse? {
-                          if (prefs.getBoolean("adBlock", true)) {
+                      override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                          val cfgStr = prefs.getString(CONFIG_JSON_KEY, null)
+                          val adBlockOn = if (cfgStr != null) {
+                              try { JSONObject(cfgStr).optBoolean("adBlock", true) } catch (_: Exception) { true }
+                          } else true
+                          if (adBlockOn) {
                               val host = request?.url?.host?.lowercase(Locale.ROOT) ?: ""
                               if (AD_HOSTS.any { host.contains(it) }) {
-                                  return WebResourceResponse(
-                                      "text/plain",
-                                      "utf-8",
-                                      ByteArrayInputStream(ByteArray(0))
-                                  )
+                                  return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
                               }
                           }
                           return super.shouldInterceptRequest(view, request)
@@ -759,9 +1261,6 @@ jobs:
                       override fun onPageFinished(view: WebView?, url: String?) {
                           super.onPageFinished(view, url)
                           view?.evaluateJavascript(cachedUserScript, null)
-                          // silent = true => sayfa her güncellendiğinde "Ayarlar güncellendi" popup'ı ÇIKMAZ
-                          pushConfigToJs(silent = true)
-                          isScriptInjectedOnce = true
                       }
                   }
               }
@@ -775,43 +1274,9 @@ jobs:
                   }
               }
 
-              private fun buildConfigJson(): String {
-                  val obj = JSONObject()
-                  obj.put("adBlock", prefs.getBoolean("adBlock", true))
-                  obj.put("sponsorBlock", prefs.getBoolean("sponsorBlock", true))
-                  obj.put("sbSponsor", prefs.getBoolean("sbSponsor", true))
-                  obj.put("sbIntro", prefs.getBoolean("sbIntro", true))
-                  obj.put("sbOutro", prefs.getBoolean("sbOutro", true))
-                  obj.put("sbSelfPromo", prefs.getBoolean("sbSelfPromo", true))
-                  obj.put("sbInteraction", prefs.getBoolean("sbInteraction", true))
-                  obj.put("sbPreview", prefs.getBoolean("sbPreview", false))
-                  obj.put("sbMusicOfftopic", prefs.getBoolean("sbMusicOfftopic", false))
-                  obj.put("sbFiller", prefs.getBoolean("sbFiller", false))
-                  obj.put("deArrow", prefs.getBoolean("deArrow", false))
-                  obj.put("hideShorts", prefs.getBoolean("hideShorts", true))
-                  obj.put("oledBlack", prefs.getBoolean("oledBlack", true))
-                  obj.put("hideEndCards", prefs.getBoolean("hideEndCards", true))
-                  obj.put("playbackSpeed", prefs.getFloat("playbackSpeed", 1.0f).toDouble())
-                  obj.put("autoLoop", prefs.getBoolean("autoLoop", false))
-                  obj.put("toastNotify", prefs.getBoolean("toastNotify", true))
-                  return obj.toString()
-              }
-
-              private fun pushConfigToJs(silent: Boolean) {
-                  val json = buildConfigJson().replace("'", "\\'")
-                  val silentFlag = if (silent) "true" else "false"
-                  webView.evaluateJavascript(
-                      "window.__updateLiteTubeConfig && window.__updateLiteTubeConfig('$json', $silentFlag);",
-                      null
-                  )
-              }
-
               private fun applyVisualOverlays() {
                   val dimLevel = prefs.getInt("dimLevel", 0)
                   dimmerView.alpha = (dimLevel / 100f).coerceIn(0f, 0.7f)
-
-                  val showBtn = prefs.getBoolean("showSettingsBtn", true)
-                  settingsButton.visibility = if (showBtn) View.VISIBLE else View.GONE
 
                   val showClock = prefs.getBoolean("showClock", false)
                   clockView.visibility = if (showClock) View.VISIBLE else View.GONE
@@ -829,9 +1294,31 @@ jobs:
                   }
               }
 
-              // Kumanda tuşlarını WebView yutmadan ÖNCE yakala (Geri tuşu ve Ayarlar kısayolları)
+              private fun openDrawerFromNative() {
+                  webView.evaluateJavascript("window.__litetubeOpenSettings && window.__litetubeOpenSettings();", null)
+              }
+
               override fun dispatchKeyEvent(event: KeyEvent): Boolean {
                   if (event.action == KeyEvent.ACTION_DOWN) {
+                      // Drawer açıksa D-pad tuşlarını doğrudan çekmeceye yönlendir
+                      if (drawerOpenNative) {
+                          val action = when (event.keyCode) {
+                              KeyEvent.KEYCODE_DPAD_UP -> "up"
+                              KeyEvent.KEYCODE_DPAD_DOWN -> "down"
+                              KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> "ok"
+                              KeyEvent.KEYCODE_BACK -> "back"
+                              else -> null
+                          }
+                          if (action != null) {
+                              webView.evaluateJavascript(
+                                  "(function(){ var open = window.__litetubeDrawerKey && window.__litetubeDrawerKey('$action'); return open ? '1' : '0'; })()"
+                              ) { res ->
+                                  if (res == "\"0\"" || res == "0") drawerOpenNative = false
+                              }
+                              return true
+                          }
+                      }
+
                       when (event.keyCode) {
                           KeyEvent.KEYCODE_MENU,
                           KeyEvent.KEYCODE_SETTINGS,
@@ -839,11 +1326,16 @@ jobs:
                           KeyEvent.KEYCODE_PROG_YELLOW,
                           KeyEvent.KEYCODE_PROG_BLUE,
                           KeyEvent.KEYCODE_BOOKMARK -> {
-                              showSettingsDialog()
+                              webView.evaluateJavascript(
+                                  "(function(){ var o = window.__litetubeIsDrawerOpen && window.__litetubeIsDrawerOpen(); " +
+                                      "if(o){ window.__litetubeDrawerKey('back'); } else { window.__litetubeOpenSettings && window.__litetubeOpenSettings(); } return !o; })()"
+                              ) { res ->
+                                  drawerOpenNative = res == "true"
+                              }
                               return true
                           }
                           KeyEvent.KEYCODE_BACK -> {
-                              handleBackButton()
+                              handleBack()
                               return true
                           }
                       }
@@ -851,32 +1343,42 @@ jobs:
                   return super.dispatchKeyEvent(event)
               }
 
-              private fun handleBackButton() {
-                  // 1) Tam ekran video açıksa önce onu kapat
+              private fun handleBack() {
                   if (customView != null) {
                       webView.webChromeClient?.onHideCustomView()
                       return
                   }
-
-                  // 2) Çift Geri basınca hızlı Çıkış / Ayarlar menüsü
-                  val now = System.currentTimeMillis()
-                  if (now - lastBackPressTime < 600) {
-                      showExitOrSettingsDialog()
-                      lastBackPressTime = 0L
-                      return
+                  // Çekmece açık mı kontrol et
+                  webView.evaluateJavascript(
+                      "(function(){ if(window.__litetubeIsDrawerOpen && window.__litetubeIsDrawerOpen()){ window.__litetubeDrawerKey('back'); return window.__litetubeIsDrawerOpen() ? 'OPEN' : 'CLOSED'; } return 'NONE'; })()"
+                  ) { state ->
+                      when (state) {
+                          "\"OPEN\"" -> drawerOpenNative = true
+                          "\"CLOSED\"" -> drawerOpenNative = false
+                          else -> {
+                              drawerOpenNative = false
+                              val now = System.currentTimeMillis()
+                              if (now - lastBackPressTime < 650) {
+                                  lastBackPressTime = 0L
+                                  showQuickMenu()
+                              } else {
+                                  lastBackPressTime = now
+                                  webView.evaluateJavascript("window.__litetubePressBack && window.__litetubePressBack();", null)
+                              }
+                          }
+                      }
                   }
-                  lastBackPressTime = now
-
-                  // 3) Tek Geri: YouTube TV içinde doğal Escape tuşu gönder (videodan çık, menü kapat)
-                  webView.evaluateJavascript("window.__litetubePressBack && window.__litetubePressBack();", null)
               }
 
-              private fun showExitOrSettingsDialog() {
+              private fun showQuickMenu() {
                   AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                       .setTitle("LiteTube TV")
-                      .setItems(arrayOf("⚙ Ayarlar Menüsünü Aç", "↻ Sayfayı Yenile", "✕ Uygulamadan Çık")) { _, which ->
-                          when (which) {
-                              0 -> showSettingsDialog()
+                      .setItems(arrayOf("⚙ LiteTube Ayarlarını Aç", "↻ Sayfayı Yenile", "✕ Uygulamadan Çık")) { _, w ->
+                          when (w) {
+                              0 -> {
+                                  drawerOpenNative = true
+                                  openDrawerFromNative()
+                              }
                               1 -> webView.reload()
                               2 -> finish()
                           }
@@ -885,125 +1387,15 @@ jobs:
                       .show()
               }
 
-              private fun showSettingsDialog() {
-                  val uaName = when (prefs.getString("uaMode", "webos")) {
-                      "tizen" -> "Samsung Tizen TV"
-                      "shield" -> "Android TV (Shield)"
-                      "default" -> "Varsayılan WebView"
-                      else -> "LG WebOS TV"
-                  }
-
-                  val items = arrayOf(
-                      "Reklam Engelleme: ${onOff("adBlock", true)}",
-                      "SponsorBlock: ${onOff("sponsorBlock", true)}",
-                      "SponsorBlock Kategorileri...",
-                      "Shorts Gizle: ${onOff("hideShorts", true)}",
-                      "OLED Gerçek Siyah Arka Plan: ${onOff("oledBlack", true)}",
-                      "Bitiş Ekranı Kartlarını Gizle: ${onOff("hideEndCards", true)}",
-                      "Bildirim Balonları: ${onOff("toastNotify", true)}",
-                      "Oynatma Hızı: ${prefs.getFloat("playbackSpeed", 1.0f)}x",
-                      "Video Döngü (Loop): ${onOff("autoLoop", false)}",
-                      "Ekran Karartma: %${prefs.getInt("dimLevel", 0)}",
-                      "Köşe Saat Göstergesi: ${onOff("showClock", false)}",
-                      "Üstteki Ayarlar Butonu: ${onOff("showSettingsBtn", true)}",
-                      "Cihaz Kimliği (User-Agent): $uaName",
-                      "Başlangıç Sayfası...",
-                      "Uyku Zamanlayıcısı...",
-                      "Sayfayı Yenile",
-                      "Çıkış Yap (Çerezleri Temizle)"
-                  )
-
-                  AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                      .setTitle("LiteTube TV Ayarları")
-                      .setItems(items) { _, which ->
-                          when (which) {
-                              0 -> toggleBool("adBlock", true)
-                              1 -> toggleBool("sponsorBlock", true)
-                              2 -> showSponsorCategoriesDialog()
-                              3 -> toggleBool("hideShorts", true)
-                              4 -> toggleBool("oledBlack", true)
-                              5 -> toggleBool("hideEndCards", true)
-                              6 -> toggleBool("toastNotify", true)
-                              7 -> showSpeedDialog()
-                              8 -> toggleBool("autoLoop", false)
-                              9 -> showDimmerDialog()
-                              10 -> {
-                                  prefs.edit().putBoolean("showClock", !prefs.getBoolean("showClock", false)).apply()
-                                  applyVisualOverlays()
-                              }
-                              11 -> {
-                                  prefs.edit().putBoolean("showSettingsBtn", !prefs.getBoolean("showSettingsBtn", true)).apply()
-                                  applyVisualOverlays()
-                              }
-                              12 -> showUserAgentDialog()
-                              13 -> showStartPageDialog()
-                              14 -> showSleepTimerDialog()
-                              15 -> webView.reload()
-                              16 -> {
-                                  CookieManager.getInstance().removeAllCookies(null)
-                                  CookieManager.getInstance().flush()
-                                  webView.clearCache(true)
-                                  webView.loadUrl(getStartUrl())
-                              }
-                          }
-                      }
-                      .setNegativeButton("Kapat", null)
-                      .show()
-              }
-
               private fun showUserAgentDialog() {
-                  val labels = arrayOf(
-                      "LG WebOS TV (Önerilen)",
-                      "Samsung Tizen TV",
-                      "Android TV (Shield)",
-                      "Varsayılan WebView"
-                  )
+                  val labels = arrayOf("LG WebOS TV (Önerilen)", "Samsung Tizen TV", "Android TV (Shield)", "Varsayılan WebView")
                   val values = arrayOf("webos", "tizen", "shield", "default")
                   AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                      .setTitle("Cihaz Kimliği (Bot Kontrolü Çözümü)")
-                      .setItems(labels) { _, which ->
-                          prefs.edit().putString("uaMode", values[which]).apply()
+                      .setTitle("Cihaz Kimliği (User-Agent)")
+                      .setItems(labels) { _, w ->
+                          prefs.edit().putString("uaMode", values[w]).apply()
                           webView.settings.userAgentString = selectedUserAgent()
                           webView.loadUrl(getStartUrl())
-                      }
-                      .show()
-              }
-
-              private fun showSponsorCategoriesDialog() {
-                  val keys = arrayOf(
-                      "sbSponsor", "sbIntro", "sbOutro", "sbSelfPromo",
-                      "sbInteraction", "sbPreview", "sbMusicOfftopic", "sbFiller"
-                  )
-                  val labels = arrayOf(
-                      "Sponsor", "Giriş (Intro)", "Çıkış (Outro)", "Kendi Tanıtımı",
-                      "Abone / Beğen Hatırlatması", "Önizleme", "Müzik Dışı Kısım", "Doldurma (Filler)"
-                  )
-                  val defaults = booleanArrayOf(true, true, true, true, true, false, false, false)
-                  val checked = BooleanArray(keys.size) { prefs.getBoolean(keys[it], defaults[it]) }
-
-                  AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                      .setTitle("SponsorBlock Kategorileri")
-                      .setMultiChoiceItems(labels, checked) { _, index, isChecked ->
-                          checked[index] = isChecked
-                      }
-                      .setPositiveButton("Kaydet") { _, _ ->
-                          val ed = prefs.edit()
-                          keys.forEachIndexed { idx, key -> ed.putBoolean(key, checked[idx]) }
-                          ed.apply()
-                          pushConfigToJs(silent = false)
-                      }
-                      .setNegativeButton("İptal", null)
-                      .show()
-              }
-
-              private fun showSpeedDialog() {
-                  val speeds = floatArrayOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 2.5f)
-                  val labels = speeds.map { "${it}x" }.toTypedArray()
-                  AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                      .setTitle("Oynatma Hızı")
-                      .setItems(labels) { _, which ->
-                          prefs.edit().putFloat("playbackSpeed", speeds[which]).apply()
-                          pushConfigToJs(silent = false)
                       }
                       .show()
               }
@@ -1013,8 +1405,8 @@ jobs:
                   val labels = levels.map { if (it == 0) "Kapalı" else "%$it Karart" }.toTypedArray()
                   AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                       .setTitle("Ekran Karartma")
-                      .setItems(labels) { _, which ->
-                          prefs.edit().putInt("dimLevel", levels[which]).apply()
+                      .setItems(labels) { _, w ->
+                          prefs.edit().putInt("dimLevel", levels[w]).apply()
                           applyVisualOverlays()
                       }
                       .show()
@@ -1025,8 +1417,8 @@ jobs:
                   val values = arrayOf("home", "subs", "library", "music")
                   AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                       .setTitle("Başlangıç Sayfası")
-                      .setItems(labels) { _, which ->
-                          prefs.edit().putString("startPage", values[which]).apply()
+                      .setItems(labels) { _, w ->
+                          prefs.edit().putString("startPage", values[w]).apply()
                       }
                       .show()
               }
@@ -1036,32 +1428,62 @@ jobs:
                   val labels = mins.map { if (it == 0) "İptal Et" else "$it dakika sonra kapat" }.toTypedArray()
                   AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                       .setTitle("Uyku Zamanlayıcısı")
-                      .setItems(labels) { _, which ->
+                      .setItems(labels) { _, w ->
                           sleepRunnable?.let { handler.removeCallbacks(it) }
-                          if (mins[which] > 0) {
+                          if (mins[w] > 0) {
                               val r = Runnable { finishAndRemoveTask() }
                               sleepRunnable = r
-                              handler.postDelayed(r, mins[which] * 60_000L)
+                              handler.postDelayed(r, mins[w] * 60_000L)
                           }
                       }
                       .show()
               }
 
-              private fun toggleBool(key: String, def: Boolean) {
-                  prefs.edit().putBoolean(key, !prefs.getBoolean(key, def)).apply()
-                  pushConfigToJs(silent = false)
-              }
-
-              private fun onOff(key: String, def: Boolean): String =
-                  if (prefs.getBoolean(key, def)) "Açık" else "Kapalı"
-
               inner class TvBridge {
                   @JavascriptInterface
-                  fun getConfigJson(): String = buildConfigJson()
+                  fun getConfigJson(): String = prefs.getString(CONFIG_JSON_KEY, "{}") ?: "{}"
 
                   @JavascriptInterface
-                  fun openSettings() {
-                      runOnUiThread { showSettingsDialog() }
+                  fun saveConfigJson(json: String) {
+                      prefs.edit().putString(CONFIG_JSON_KEY, json).apply()
+                  }
+
+                  @JavascriptInterface
+                  fun getVersion(): String = try {
+                      packageManager.getPackageInfo(packageName, 0).versionName ?: "1.2"
+                  } catch (_: Exception) { "1.2" }
+
+                  @JavascriptInterface
+                  fun toggleClock() {
+                      runOnUiThread {
+                          prefs.edit().putBoolean("showClock", !prefs.getBoolean("showClock", false)).apply()
+                          applyVisualOverlays()
+                      }
+                  }
+
+                  @JavascriptInterface
+                  fun openDimmerDialog() { runOnUiThread { showDimmerDialog() } }
+
+                  @JavascriptInterface
+                  fun openUserAgentDialog() { runOnUiThread { showUserAgentDialog() } }
+
+                  @JavascriptInterface
+                  fun openStartPageDialog() { runOnUiThread { showStartPageDialog() } }
+
+                  @JavascriptInterface
+                  fun openSleepTimerDialog() { runOnUiThread { showSleepTimerDialog() } }
+
+                  @JavascriptInterface
+                  fun clearCacheOnly() { runOnUiThread { webView.clearCache(true) } }
+
+                  @JavascriptInterface
+                  fun logoutAndClear() {
+                      runOnUiThread {
+                          CookieManager.getInstance().removeAllCookies(null)
+                          CookieManager.getInstance().flush()
+                          webView.clearCache(true)
+                          webView.loadUrl(getStartUrl())
+                      }
                   }
               }
 
@@ -1116,18 +1538,18 @@ jobs:
         run: |
           APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
           keytool -printcert -jarfile "$APK" | grep -E "Owner:|SHA256:" || true
-          mv "$APK" "LiteTubeTV-v1.1.${GITHUB_RUN_NUMBER}.apk"
+          mv "$APK" "LiteTubeTV-v1.2.${GITHUB_RUN_NUMBER}.apk"
 
       - name: Release APK yükle (Artifact)
         uses: actions/upload-artifact@v4
         with:
           name: LiteTubeTV-release-apk
-          path: LiteTubeTV-v1.1.*.apk
+          path: LiteTubeTV-v1.2.*.apk
 
       - name: GitHub Release oluştur ve APK ekle
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.${{ github.run_number }}
-          name: LiteTube TV v1.1.${{ github.run_number }}
-          files: LiteTubeTV-v1.1.*.apk
+          tag_name: v1.2.${{ github.run_number }}
+          name: LiteTube TV v1.2.${{ github.run_number }}
+          files: LiteTubeTV-v1.2.*.apk
           generate_release_notes: true
