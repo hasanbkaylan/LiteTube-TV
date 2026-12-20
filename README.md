@@ -1,5 +1,5 @@
 <div align="center">
- 
+
 <img src="assets/banner.svg" alt="LiteTube TV" width="100%">
 
 **🇹🇷 Türkçe** · [🇬🇧 English](README.en.md)
