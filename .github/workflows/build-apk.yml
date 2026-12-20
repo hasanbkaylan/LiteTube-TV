@@ -1,8 +1,12 @@
-name: Build LiteTube TV APK v1.12
+name: Build LiteTube TV APK v1.13
 
 on:
   push:
     branches: [ "main", "master" ]
+    paths-ignore:
+      - "**.md"
+      - "assets/**"
+      - ".github/ISSUE_TEMPLATE/**"
     tags: [ "v*" ]
   workflow_dispatch:
 
@@ -73,7 +77,7 @@ jobs:
                   minSdk = 24
                   targetSdk = 34
                   versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
-                  versionName = "1.12.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
+                  versionName = (System.getenv("GITHUB_REF_NAME")?.takeIf { it.startsWith("v") }?.removePrefix("v") ?: "1.13.0")
               }
 
               signingConfigs {
@@ -457,8 +461,8 @@ jobs:
           cat << 'LITETUBE_EOF' > "app/src/main/assets/tvtube.js"
           (function () {
             "use strict";
-            if (window.__LT_V112__) return;
-            window.__LT_V112__ = true;
+            if (window.__LT_V113__) return;
+            window.__LT_V113__ = true;
 
             try {
               Object.defineProperty(navigator, "webdriver", { get: function () { return undefined; } });
@@ -468,14 +472,18 @@ jobs:
 
             var DEFAULT_CFG = {
               adBlock: true, adMasthead: true, adFeed: true,
-              sponsorBlock: true, sbSponsor: true, sbIntro: true, sbOutro: true,
+              sponsorBlock: true, sbMode: "skip",
+              sbSponsor: true, sbIntro: true, sbOutro: true,
               sbSelfPromo: true, sbInteraction: true, sbPreview: false,
-              sbMusicOfftopic: false, sbFiller: false,
-              deArrow: false, hideShorts: true, hideEndCards: true,
-              hdThumbnails: true, reduceAnimations: false, toastNotify: true,
-              autoCheckUpdates: true, defaultQuality: "auto", playbackSpeed: 1.0,
-              preferredCodec: "auto",
-              autoLoop: false, subtitleLang: "off", subtitleSize: "normal"
+              sbMusicOfftopic: false, sbFiller: false, sbHighlight: true,
+              deArrow: false, deArrowThumb: false,
+              returnYouTubeDislike: true,
+              hideShorts: true, hideLiveShelf: false, hideMixShelf: false,
+              hideEndCards: true, hdThumbnails: true, reduceAnimations: false,
+              toastNotify: true, autoCheckUpdates: true, updateChannel: "stable",
+              defaultQuality: "auto", playbackSpeed: 1.0, preferredCodec: "auto",
+              audioNorm: false, autoLoop: false, sleepOnEnd: false,
+              clockFormat: "24", subtitleLang: "off", subtitleSize: "normal"
             };
 
             function bridge() { return window.LiteTubeBridge || null; }
@@ -501,7 +509,7 @@ jobs:
                 var b = bridge();
                 if (b && b.getVersionName) return "v" + b.getVersionName();
               } catch (_) {}
-              return "v1.12.0";
+              return "v1.13.0";
             }
 
             var cfg = loadCfg();
@@ -515,9 +523,7 @@ jobs:
               if (mode === "h264") {
                 return m.indexOf("av01") !== -1 || m.indexOf("vp9") !== -1 || m.indexOf("vp09") !== -1 || m.indexOf("vp8") !== -1 || m.indexOf("vp08") !== -1;
               }
-              if (mode === "vp9") {
-                return m.indexOf("av01") !== -1;
-              }
+              if (mode === "vp9") return m.indexOf("av01") !== -1;
               return false;
             }
 
@@ -538,18 +544,35 @@ jobs:
               }
             } catch (_) {}
 
+            // ---------------- Optional Audio Normalization (Web Audio API) ----------------
+            var audioCtx = null;
+            var audioComp = null;
+            function ensureAudioNorm(v) {
+              if (!cfg.audioNorm || !v || v.__ltAudioBound) return;
+              try {
+                var AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return;
+                if (!audioCtx) audioCtx = new AC();
+                var src = audioCtx.createMediaElementSource(v);
+                audioComp = audioCtx.createDynamicsCompressor();
+                audioComp.threshold.value = -24;
+                audioComp.knee.value = 24;
+                audioComp.ratio.value = 6;
+                audioComp.attack.value = 0.005;
+                audioComp.release.value = 0.25;
+                src.connect(audioComp);
+                audioComp.connect(audioCtx.destination);
+                v.__ltAudioBound = true;
+              } catch (_) {}
+            }
+
             function syncQualityStorage() {
               try {
                 var q = cfg.defaultQuality || "auto";
-                if (q === "auto") {
-                  localStorage.removeItem("yt-player-quality");
-                } else {
+                if (q === "auto") localStorage.removeItem("yt-player-quality");
+                else {
                   var now = Date.now();
-                  localStorage.setItem("yt-player-quality", JSON.stringify({
-                    data: q,
-                    expiration: now + 31104000000,
-                    creation: now
-                  }));
+                  localStorage.setItem("yt-player-quality", JSON.stringify({ data: q, expiration: now + 31104000000, creation: now }));
                 }
               } catch (_) {}
             }
@@ -576,32 +599,22 @@ jobs:
             syncQualityStorage();
 
             // ---------------- Pure Native YouTube TV InnerTube Settings Renderers ----------------
-            // ZERO fake Kotlin overlay: YouTube TV itself renders these with its real fonts, icons,
-            // checkboxes, radio buttons, D-pad focus pill, and sound effects!
             var ITEM_MAP = {
-              LT_ADBLOCK: "adBlock",
-              LT_AD_MASTHEAD: "adMasthead",
-              LT_SB_MASTER: "sponsorBlock",
-              LT_SB_SPONSOR: "sbSponsor",
-              LT_SB_INTRO: "sbIntro",
-              LT_SB_OUTRO: "sbOutro",
-              LT_SB_SELFPROMO: "sbSelfPromo",
-              LT_SB_INTERACTION: "sbInteraction",
-              LT_SB_PREVIEW: "sbPreview",
-              LT_SB_MUSIC: "sbMusicOfftopic",
-              LT_SB_FILLER: "sbFiller",
-              LT_DEARROW: "deArrow",
-              LT_HIDE_SHORTS: "hideShorts",
-              LT_HIDE_ENDCARDS: "hideEndCards",
-              LT_HD_THUMBS: "hdThumbnails",
-              LT_AUTO_LOOP: "autoLoop",
-              LT_TOAST: "toastNotify",
-              LT_AUTO_UPDATE: "autoCheckUpdates",
-              LT_QUALITY: "defaultQuality",
-              LT_CODEC: "preferredCodec",
-              LT_SPEED: "playbackSpeed",
-              LT_SUB_LANG: "subtitleLang",
-              LT_SUB_SIZE: "subtitleSize"
+              LT_ADBLOCK: "adBlock", LT_AD_MASTHEAD: "adMasthead",
+              LT_SB_MASTER: "sponsorBlock", LT_SB_MODE: "sbMode",
+              LT_SB_SPONSOR: "sbSponsor", LT_SB_INTRO: "sbIntro", LT_SB_OUTRO: "sbOutro",
+              LT_SB_SELFPROMO: "sbSelfPromo", LT_SB_INTERACTION: "sbInteraction",
+              LT_SB_PREVIEW: "sbPreview", LT_SB_MUSIC: "sbMusicOfftopic",
+              LT_SB_FILLER: "sbFiller", LT_SB_HIGHLIGHT: "sbHighlight",
+              LT_DEARROW: "deArrow", LT_DEARROW_THUMB: "deArrowThumb",
+              LT_RYD: "returnYouTubeDislike",
+              LT_HIDE_SHORTS: "hideShorts", LT_HIDE_LIVE: "hideLiveShelf", LT_HIDE_MIX: "hideMixShelf",
+              LT_HIDE_ENDCARDS: "hideEndCards", LT_HD_THUMBS: "hdThumbnails",
+              LT_AUTO_LOOP: "autoLoop", LT_AUDIO_NORM: "audioNorm", LT_SLEEP_END: "sleepOnEnd",
+              LT_TOAST: "toastNotify", LT_AUTO_UPDATE: "autoCheckUpdates",
+              LT_UPDATE_CH: "updateChannel", LT_CLOCK_FMT: "clockFormat",
+              LT_QUALITY: "defaultQuality", LT_CODEC: "preferredCodec",
+              LT_SPEED: "playbackSpeed", LT_SUB_LANG: "subtitleLang", LT_SUB_SIZE: "subtitleSize"
             };
 
             function makeSetEndpoint(itemId, value) {
@@ -609,12 +622,7 @@ jobs:
               if (typeof value === "boolean") ep.boolValue = value;
               else ep.stringValue = String(value);
               return {
-                commandMetadata: {
-                  webCommandMetadata: {
-                    sendPost: true,
-                    apiUrl: "/youtubei/v1/account/set_setting"
-                  }
-                },
+                commandMetadata: { webCommandMetadata: { sendPost: true, apiUrl: "/youtubei/v1/account/set_setting" } },
                 setSettingEndpoint: ep
               };
             }
@@ -662,9 +670,7 @@ jobs:
                   title: { runs: [{ text: title }] },
                   summary: { runs: [{ text: summary }] },
                   actionEndpoint: {
-                    commandMetadata: {
-                      webCommandMetadata: { url: hashUrl, webPageType: "WEB_PAGE_TYPE_UNKNOWN" }
-                    }
+                    commandMetadata: { webCommandMetadata: { url: hashUrl, webPageType: "WEB_PAGE_TYPE_UNKNOWN" } }
                   }
                 }
               };
@@ -679,19 +685,11 @@ jobs:
                   focused: false,
                   items: [
                     makeSingleOptionItem("LT_QUALITY", "Varsayılan Video Kalitesi", "Videolar açıldığında hedeflenen çözünürlük", [
-                      ["auto", "Otomatik"],
-                      ["hd2160", "2160p (4K)"],
-                      ["hd1440", "1440p (2K)"],
-                      ["hd1080", "1080p (Full HD)"],
-                      ["hd720", "720p (HD)"],
-                      ["large", "480p"],
-                      ["medium", "360p"]
+                      ["auto", "Otomatik"], ["hd2160", "2160p (4K)"], ["hd1440", "1440p (2K)"],
+                      ["hd1080", "1080p (Full HD)"], ["hd720", "720p (HD)"], ["large", "480p"], ["medium", "360p"]
                     ], cfg.defaultQuality || "auto"),
-                    makeSingleOptionItem("LT_CODEC", "Video Kodek Tercihi", "Donmayı önlemek için cihaza uygun kodeği seçin (sonraki videoda etkili)", [
-                      ["auto", "Otomatik"],
-                      ["h264", "H.264 / AVC (En akıcı)"],
-                      ["vp9", "VP9 (Dengeli)"],
-                      ["av1", "AV1 (Yeni cihazlar)"]
+                    makeSingleOptionItem("LT_CODEC", "Video Kodek Tercihi", "Donmayı önlemek için donanım kodeğini seçin (sonraki videoda etkili)", [
+                      ["auto", "Otomatik"], ["h264", "H.264 / AVC (En akıcı)"], ["vp9", "VP9 (Dengeli)"], ["av1", "AV1 (Yeni cihazlar)"]
                     ], cfg.preferredCodec || "auto"),
                     makeSingleOptionItem("LT_SPEED", "Varsayılan Oynatma Hızı", "Videoların oynatma hızı", [
                       ["0.25", "0.25x"], ["0.5", "0.5x"], ["0.75", "0.75x"], ["1", "Normal (1x)"],
@@ -699,20 +697,33 @@ jobs:
                     ], String(cfg.playbackSpeed || 1)),
                     makeBoolItem("LT_ADBLOCK", "Reklam Engelleme", "Video ve akış reklamlarını engeller", cfg.adBlock),
                     makeBoolItem("LT_AD_MASTHEAD", "Anasayfa Banner Reklamlarını Gizle", "Anasayfa üst reklamını kaldırır", cfg.adMasthead),
-                    makeBoolItem("LT_SB_MASTER", "SponsorBlock", "Sponsorlu bölümleri otomatik atlar ve çubukta gösterir", cfg.sponsorBlock),
-                    makeBoolItem("LT_SB_SPONSOR", "Sponsor Atlama", "Sponsorlu kısımları atlar", cfg.sbSponsor),
-                    makeBoolItem("LT_SB_INTRO", "Giriş (Intro) Atlama", "Video girişlerini atlar", cfg.sbIntro),
-                    makeBoolItem("LT_SB_OUTRO", "Çıkış (Outro) Atlama", "Video kapanışlarını atlar", cfg.sbOutro),
-                    makeBoolItem("LT_SB_SELFPROMO", "Tanıtım Atlama", "Kendi ürün/kanal tanıtımlarını atlar", cfg.sbSelfPromo),
-                    makeBoolItem("LT_SB_INTERACTION", "Abone Hatırlatma Atlama", "Beğeni/abone ol çağrılarını atlar", cfg.sbInteraction),
-                    makeBoolItem("LT_SB_PREVIEW", "Önizleme (Preview) Atlama", "Tekrar/özet bölümlerini atlar", cfg.sbPreview),
-                    makeBoolItem("LT_SB_MUSIC", "Müzik Dışı Kısım Atlama", "Müzik videolarındaki konuşmaları atlar", cfg.sbMusicOfftopic),
-                    makeBoolItem("LT_SB_FILLER", "Doldurma (Filler) Atlama", "Gereksiz uzatmaları atlar", cfg.sbFiller),
+                    makeBoolItem("LT_SB_MASTER", "SponsorBlock", "Sponsorlu bölümleri yönetir ve çubukta gösterir", cfg.sponsorBlock),
+                    makeSingleOptionItem("LT_SB_MODE", "SponsorBlock Modu", "Segmentlere gelindiğinde yapılacak işlem", [
+                      ["skip", "Otomatik Atla"], ["show", "Sadece Çubukta Göster"], ["ask", "Sor (OK ile atla)"]
+                    ], cfg.sbMode || "skip"),
+                    makeBoolItem("LT_SB_HIGHLIGHT", "Öne Çıkan An (Highlight) Atla", "Video başlarken varsa highlight anını bildirir", cfg.sbHighlight),
+                    makeBoolItem("LT_SB_SPONSOR", "Sponsor Atlama", "Sponsorlu kısımlar", cfg.sbSponsor),
+                    makeBoolItem("LT_SB_INTRO", "Giriş (Intro) Atlama", "Video girişleri", cfg.sbIntro),
+                    makeBoolItem("LT_SB_OUTRO", "Çıkış (Outro) Atlama", "Video kapanışları", cfg.sbOutro),
+                    makeBoolItem("LT_SB_SELFPROMO", "Tanıtım Atlama", "Kendi ürün/kanal tanıtımları", cfg.sbSelfPromo),
+                    makeBoolItem("LT_SB_INTERACTION", "Abone Hatırlatma Atlama", "Beğeni/abone ol çağrıları", cfg.sbInteraction),
+                    makeBoolItem("LT_SB_PREVIEW", "Önizleme Atlama", "Tekrar/özet bölümleri", cfg.sbPreview),
+                    makeBoolItem("LT_SB_MUSIC", "Müzik Dışı Kısım Atlama", "Müzik videolarındaki konuşmalar", cfg.sbMusicOfftopic),
+                    makeBoolItem("LT_SB_FILLER", "Doldurma (Filler) Atlama", "Gereksiz uzatmalar", cfg.sbFiller),
+                    makeBoolItem("LT_RYD", "Return YouTube Dislike", "Tahmini beğenmeme sayısını oynatıcıda gösterir", cfg.returnYouTubeDislike),
                     makeBoolItem("LT_DEARROW", "DeArrow Başlık Temizleme", "Tıklama tuzağı başlıkları sadeleştirir", cfg.deArrow),
-                    makeBoolItem("LT_HIDE_SHORTS", "Shorts Raflarını Gizle", "Anasayfa ve akıştan Shorts raflarını kaldırır", cfg.hideShorts),
-                    makeBoolItem("LT_HIDE_ENDCARDS", "Bitiş Ekranı Kartlarını Gizle", "Video sonu öneri kartlarını gizler", cfg.hideEndCards),
+                    makeBoolItem("LT_DEARROW_THUMB", "DeArrow Kapak Görseli", "Videolarda sade DeArrow kapağı kullanır", cfg.deArrowThumb),
+                    makeBoolItem("LT_HIDE_SHORTS", "Shorts Raflarını Gizle", "Anasayfadan Shorts raflarını kaldırır", cfg.hideShorts),
+                    makeBoolItem("LT_HIDE_LIVE", "Canlı Yayın Raflarını Gizle", "Anasayfadan canlı yayın raflarını kaldırır", cfg.hideLiveShelf),
+                    makeBoolItem("LT_HIDE_MIX", "Mix / Oynatma Listesi Raflarını Gizle", "Mix öneri raflarını kaldırır", cfg.hideMixShelf),
+                    makeBoolItem("LT_HIDE_ENDCARDS", "Bitiş Ekranı Kartlarını Gizle", "Video sonu kartlarını gizler", cfg.hideEndCards),
                     makeBoolItem("LT_HD_THUMBS", "HD Kapak Fotoğrafları", "Kapakları yüksek çözünürlüklü yükler", cfg.hdThumbnails),
-                    makeBoolItem("LT_AUTO_LOOP", "Video Döngü (Loop)", "Video bitince otomatik başa sarar", cfg.autoLoop),
+                    makeBoolItem("LT_AUDIO_NORM", "Ses Normalleştirme", "Ani ses yükselmelerini dengeler", cfg.audioNorm),
+                    makeBoolItem("LT_AUTO_LOOP", "Video Döngü (Loop)", "Video bitince başa sarar", cfg.autoLoop),
+                    makeBoolItem("LT_SLEEP_END", "Video Bitince Kapat (Uyku)", "Mevcut video bittiğinde uygulamayı kapatır", cfg.sleepOnEnd),
+                    makeSingleOptionItem("LT_CLOCK_FMT", "Saat Biçimi", "12 veya 24 saat gösterimi", [
+                      ["24", "24 saat"], ["12", "12 saat"]
+                    ], cfg.clockFormat || "24"),
                     makeSingleOptionItem("LT_SUB_LANG", "Altyazı Dili", "Varsayılan altyazı dili", [
                       ["off", "Kapalı"], ["tr", "Türkçe"], ["en", "İngilizce"], ["de", "Almanca"],
                       ["fr", "Fransızca"], ["es", "İspanyolca"], ["auto", "Otomatik"]
@@ -720,9 +731,14 @@ jobs:
                     makeSingleOptionItem("LT_SUB_SIZE", "Altyazı Boyutu", "Altyazı metin boyutu", [
                       ["small", "Küçük"], ["normal", "Normal"], ["large", "Büyük"], ["xlarge", "Çok Büyük"]
                     ], cfg.subtitleSize || "normal"),
-                    makeBoolItem("LT_TOAST", "Atlama Bildirimleri", "Reklam ve SponsorBlock atlama bildirimi gösterir", cfg.toastNotify),
+                    makeBoolItem("LT_TOAST", "Atlama Bildirimleri", "Kısa bildirimler gösterir", cfg.toastNotify),
                     makeBoolItem("LT_AUTO_UPDATE", "Otomatik Güncelleme Kontrolü", "Açılışta yeni sürüm kontrol eder", cfg.autoCheckUpdates),
+                    makeSingleOptionItem("LT_UPDATE_CH", "Güncelleme Kanalı", "Kararlı veya beta sürümleri kontrol et", [
+                      ["stable", "Kararlı"], ["beta", "Beta"]
+                    ], cfg.updateChannel || "stable"),
                     makeActionItem("Güncelleme Kontrol Et", "Sürüm: " + appVer(), "#litetube-update"),
+                    makeActionItem("Ayarları Dışa Aktar (JSON)", "Cihaza litetube-settings.json olarak kaydeder", "#litetube-export"),
+                    makeActionItem("Ayarları İçe Aktar (JSON)", "litetube-settings.json dosyasından yükler", "#litetube-import"),
                     makeActionItem("Önbelleği Temizle", "WebView önbelleğini temizler", "#litetube-clear-cache"),
                     makeActionItem("LiteTube Ayarlarını Sıfırla", "Tüm tercihleri varsayılana döndürür", "#litetube-reset")
                   ]
@@ -737,24 +753,17 @@ jobs:
                 var id = parsed.settingItemId;
                 if (!id || !ITEM_MAP[id]) return false;
                 var key = ITEM_MAP[id];
-                if (typeof parsed.boolValue === "boolean") {
-                  cfg[key] = parsed.boolValue;
-                } else if (parsed.stringValue !== undefined) {
-                  if (key === "playbackSpeed") cfg[key] = parseFloat(parsed.stringValue) || 1.0;
-                  else cfg[key] = String(parsed.stringValue);
-                } else if (parsed.intValue !== undefined) {
-                  cfg[key] = parsed.intValue;
-                }
+                if (typeof parsed.boolValue === "boolean") cfg[key] = parsed.boolValue;
+                else if (parsed.stringValue !== undefined) {
+                  cfg[key] = (key === "playbackSpeed") ? (parseFloat(parsed.stringValue) || 1.0) : String(parsed.stringValue);
+                } else if (parsed.intValue !== undefined) cfg[key] = parsed.intValue;
                 saveCfg();
                 applyCfgLive();
                 showToast("Ayar kaydedildi");
                 return true;
-              } catch (_) {
-                return false;
-              }
+              } catch (_) { return false; }
             }
 
-            // Intercept fetch for /youtubei/v1/account/set_setting so LT_* stays 100% local
             try {
               if (typeof window.fetch === "function") {
                 var origFetch = window.fetch;
@@ -762,10 +771,7 @@ jobs:
                   var url = typeof input === "string" ? input : (input && input.url) || "";
                   if (url.indexOf("account/set_setting") !== -1 && init && typeof init.body === "string") {
                     if (handleSetSettingBody(init.body)) {
-                      return Promise.resolve(new Response("{}", {
-                        status: 200,
-                        headers: { "Content-Type": "application/json" }
-                      }));
+                      return Promise.resolve(new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }));
                     }
                   }
                   return origFetch.apply(this, arguments);
@@ -773,7 +779,6 @@ jobs:
               }
             } catch (_) {}
 
-            // Intercept XMLHttpRequest for /youtubei/v1/account/set_setting
             try {
               var origXhrOpen = XMLHttpRequest.prototype.open;
               var origXhrSend = XMLHttpRequest.prototype.send;
@@ -802,7 +807,7 @@ jobs:
               };
             } catch (_) {}
 
-            // ---------------- InnerTube Ad/Shorts/Thumbnails + Native Settings Injection ----------------
+            // ---------------- InnerTube Ad/Shelf/Thumbnails + Native Settings Injection ----------------
             var AD_KEYS = {
               adPlacements: 1, playerAds: 1, adSlots: 1, adBreakHeartbeatParams: 1,
               tvMastheadRenderer: 1, masthead: 1, adSlotRenderer: 1,
@@ -817,13 +822,25 @@ jobs:
               return false;
             }
 
-            function isShortsItem(item) {
+            function isHiddenShelf(item) {
               if (!item || typeof item !== "object") return false;
-              return !!(item.reelShelfRenderer || item.shortsLockupViewModel || item.reelItemRenderer);
+              if (cfg.hideShorts && (item.reelShelfRenderer || item.shortsLockupViewModel || item.reelItemRenderer)) return true;
+              var sr = item.shelfRenderer;
+              if (sr && (cfg.hideLiveShelf || cfg.hideMixShelf)) {
+                var title = "";
+                try { title = JSON.stringify(sr.title || "").toLowerCase(); } catch (_) {}
+                if (cfg.hideLiveShelf && (title.indexOf("canlı") !== -1 || title.indexOf("live") !== -1)) return true;
+                if (cfg.hideMixShelf && (title.indexOf("mix") !== -1 || title.indexOf("miksim") !== -1)) return true;
+              }
+              return false;
             }
 
             function upgradeThumbUrl(url) {
               if (typeof url !== "string" || url.indexOf("ytimg.com/vi") === -1) return url;
+              if (cfg.deArrowThumb) {
+                var m = url.match(/ytimg\.com\/vi\/([a-zA-Z0-9_-]{11})\//);
+                if (m) return "https://dearrow-thumb.ajay.app/api/v1/getThumbnail?videoID=" + m[1];
+              }
               if (url.indexOf("/hqdefault.jpg") !== -1 || url.indexOf("/mqdefault.jpg") !== -1 || url.indexOf("/sddefault.jpg") !== -1 || url.indexOf("/default.jpg") !== -1) {
                 return url.replace(/\/(hqdefault|mqdefault|sddefault|default)\.jpg(\?.*)?$/, "/maxresdefault.jpg");
               }
@@ -834,18 +851,14 @@ jobs:
             function deepPatch(node, depth) {
               if (!node || typeof node !== "object" || depth > 14) return node;
               if (Array.isArray(node)) {
-                var hasSettingCat = false;
-                var alreadyHasLt = false;
-                var w = 0;
+                var hasSettingCat = false, alreadyHasLt = false, w = 0;
                 for (var i = 0; i < node.length; i++) {
                   var el = node[i];
                   if (cfg.adBlock && isAdItem(el)) continue;
-                  if (cfg.hideShorts && isShortsItem(el)) continue;
+                  if (isHiddenShelf(el)) continue;
                   if (el && el.settingCategoryCollectionRenderer) {
                     hasSettingCat = true;
-                    if (el.__ltInjectedCat || el.settingCategoryCollectionRenderer.categoryId === "SETTING_CAT_LITETUBE") {
-                      alreadyHasLt = true;
-                    }
+                    if (el.__ltInjectedCat || el.settingCategoryCollectionRenderer.categoryId === "SETTING_CAT_LITETUBE") alreadyHasLt = true;
                   }
                   deepPatch(el, depth + 1);
                   node[w++] = el;
@@ -862,8 +875,7 @@ jobs:
                 var key = keys[k];
                 if (cfg.adBlock && AD_KEYS[key]) {
                   if (!((key === "tvMastheadRenderer" || key === "masthead") && !cfg.adMasthead)) {
-                    delete node[key];
-                    continue;
+                    delete node[key]; continue;
                   }
                 }
                 if (cfg.hdThumbnails && key === "thumbnails" && Array.isArray(node[key])) {
@@ -884,12 +896,9 @@ jobs:
                 var parsed = origParse.call(this, text, reviver);
                 if (typeof text === "string" && text.length > 180) {
                   if (
-                    text.indexOf("adPlacements") !== -1 ||
-                    text.indexOf("tvMasthead") !== -1 ||
-                    text.indexOf("adSlotRenderer") !== -1 ||
-                    text.indexOf("reelShelfRenderer") !== -1 ||
-                    text.indexOf("settingCategoryCollectionRenderer") !== -1 ||
-                    text.indexOf("ytimg.com/vi") !== -1
+                    text.indexOf("adPlacements") !== -1 || text.indexOf("tvMasthead") !== -1 ||
+                    text.indexOf("adSlotRenderer") !== -1 || text.indexOf("reelShelfRenderer") !== -1 ||
+                    text.indexOf("settingCategoryCollectionRenderer") !== -1 || text.indexOf("ytimg.com/vi") !== -1
                   ) {
                     _ltCatInjected = false;
                     return deepPatch(parsed, 0);
@@ -899,70 +908,72 @@ jobs:
               };
             } catch (_) {}
 
-            // ---------------- Native Actions (#litetube-update / #litetube-clear-cache / #litetube-reset) ----------------
+            // ---------------- Native Actions ----------------
+            function runAction(act) {
+              var b = bridge(); if (!b) return;
+              if (act === "update" && b.checkUpdatesFromJs) b.checkUpdatesFromJs();
+              else if (act === "export" && b.exportSettingsFromJs) b.exportSettingsFromJs();
+              else if (act === "import" && b.importSettingsFromJs) b.importSettingsFromJs();
+              else if (act === "cache" && b.clearCacheFromJs) b.clearCacheFromJs();
+              else if (act === "reset" && b.resetSettingsFromJs) b.resetSettingsFromJs();
+            }
+
             function handleHashAction() {
               var h = location.hash || "";
-              var b = bridge();
-              if (h.indexOf("litetube-update") !== -1) {
-                try { history.replaceState(null, "", location.pathname + location.search); } catch (_) {}
-                if (b && b.checkUpdatesFromJs) b.checkUpdatesFromJs();
-              } else if (h.indexOf("litetube-clear-cache") !== -1) {
-                try { history.replaceState(null, "", location.pathname + location.search); } catch (_) {}
-                if (b && b.clearCacheFromJs) b.clearCacheFromJs();
-              } else if (h.indexOf("litetube-reset") !== -1) {
-                try { history.replaceState(null, "", location.pathname + location.search); } catch (_) {}
-                if (b && b.resetSettingsFromJs) b.resetSettingsFromJs();
+              var map = { "litetube-update": "update", "litetube-export": "export", "litetube-import": "import", "litetube-clear-cache": "cache", "litetube-reset": "reset" };
+              for (var k in map) {
+                if (h.indexOf(k) !== -1) {
+                  try { history.replaceState(null, "", location.pathname + location.search); } catch (_) {}
+                  runAction(map[k]);
+                  return;
+                }
               }
             }
             window.addEventListener("hashchange", handleHashAction);
 
-            // ---------------- Native Speed Cycle When Clicking Player "Hız" Row ----------------
+            // ---------------- Speed Cycle & SB Undo/Ask on OK ----------------
             var SPEED_STEPS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
             function cyclePlaybackSpeed() {
               var cur = Number(cfg.playbackSpeed) || 1.0;
               var idx = 0;
-              for (var i = 0; i < SPEED_STEPS.length; i++) {
-                if (Math.abs(SPEED_STEPS[i] - cur) < 0.05) { idx = i; break; }
-              }
-              var next = SPEED_STEPS[(idx + 1) % SPEED_STEPS.length];
-              cfg.playbackSpeed = next;
-              saveCfg();
-              applyVideoSettings(true);
-              patchSpeedMenuLabel();
+              for (var i = 0; i < SPEED_STEPS.length; i++) if (Math.abs(SPEED_STEPS[i] - cur) < 0.05) { idx = i; break; }
+              cfg.playbackSpeed = SPEED_STEPS[(idx + 1) % SPEED_STEPS.length];
+              saveCfg(); applyVideoSettings(true); patchSpeedMenuLabel();
               showToast("Oynatma hızı: " + formatSpeedLabel());
             }
 
-            function normText(s) {
-              return (s || "").replace(/\s+/g, " ").trim().toLowerCase();
-            }
-
+            var pendingAskSeg = null;
+            var lastUndoInfo = null;
+            function normText(s) { return (s || "").replace(/\s+/g, " ").trim().toLowerCase(); }
             function elementMatchesPlayerSpeed(el) {
               if (!el || !el.getBoundingClientRect) return false;
               var t = normText(el.innerText || el.textContent);
               if (!t || t.length > 60) return false;
               var isSpeedRow = (t.indexOf("hız") === 0 || t.indexOf("playback speed") === 0 || t.indexOf("speed") === 0);
-              if (!isSpeedRow) return false;
-              return (t.indexOf("kullanılamaz") !== -1 || t.indexOf("unavailable") !== -1 || /\d+(\.\d+)?x/.test(t) || t.indexOf("normal") !== -1);
+              return isSpeedRow && (t.indexOf("kullanılamaz") !== -1 || t.indexOf("unavailable") !== -1 || /\d+(\.\d+)?x/.test(t) || t.indexOf("normal") !== -1);
             }
-
             function elementMatchesAction(el) {
               if (!el || !el.getBoundingClientRect) return null;
               var t = normText(el.innerText || el.textContent);
               if (t === "güncelleme kontrol et") return "update";
+              if (t === "ayarları dışa aktar (json)") return "export";
+              if (t === "ayarları içe aktar (json)") return "import";
               if (t === "önbelleği temizle") return "cache";
               if (t === "litetube ayarlarını sıfırla") return "reset";
               return null;
             }
 
-            function runAction(act) {
-              var b = bridge();
-              if (!b) return;
-              if (act === "update" && b.checkUpdatesFromJs) b.checkUpdatesFromJs();
-              else if (act === "cache" && b.clearCacheFromJs) b.clearCacheFromJs();
-              else if (act === "reset" && b.resetSettingsFromJs) b.resetSettingsFromJs();
-            }
-
             window.__ltCheckOkTrigger = function () {
+              if (pendingAskSeg) {
+                var v = document.querySelector("video");
+                if (v && isFinite(v.duration)) {
+                  lastUndoInfo = { from: v.currentTime, at: Date.now() };
+                  v.currentTime = Math.min(pendingAskSeg.segment[1], v.duration - 0.15);
+                  showToast((SB_LBL[pendingAskSeg.category] || "Bölüm atlandı"));
+                }
+                pendingAskSeg = null;
+                return true;
+              }
               var cur = document.activeElement;
               for (var d = 0; d < 6 && cur; d++) {
                 var act = elementMatchesAction(cur);
@@ -970,8 +981,7 @@ jobs:
                 if (elementMatchesPlayerSpeed(cur)) { cyclePlaybackSpeed(); return true; }
                 cur = cur.parentElement;
               }
-              var sel = "[focused], .focused, [aria-selected='true'], .ytlr-button-renderer--focused";
-              var nodes = document.querySelectorAll(sel);
+              var nodes = document.querySelectorAll("[focused], .focused, [aria-selected='true'], .ytlr-button-renderer--focused");
               for (var i = 0; i < nodes.length; i++) {
                 var a2 = elementMatchesAction(nodes[i]);
                 if (a2) { runAction(a2); return true; }
@@ -990,7 +1000,6 @@ jobs:
               }
             }, true);
 
-            // ---------------- Targeted Speed Label Patch ----------------
             function formatSpeedLabel() {
               var s = cfg.playbackSpeed > 0 ? Number(cfg.playbackSpeed) : 1.0;
               return Math.abs(s - 1.0) < 0.01 ? "Normal (1x)" : s.toFixed(s % 1 === 0 ? 1 : (s * 100 % 10 === 0 ? 1 : 2)) + "x";
@@ -1008,8 +1017,7 @@ jobs:
                     if (!el || el.children.length > 0) continue;
                     var txt = (el.textContent || "").trim();
                     if (txt === "Bu cihazda kullanılamaz" || txt === "Unavailable on this device") {
-                      el.textContent = desired;
-                      el.setAttribute("data-lt-speed-label", "1");
+                      el.textContent = desired; el.setAttribute("data-lt-speed-label", "1");
                     } else if (el.getAttribute("data-lt-speed-label") === "1" && txt !== desired) {
                       el.textContent = desired;
                     }
@@ -1018,27 +1026,20 @@ jobs:
               } catch (_) {}
             }
 
-            // ---------------- Smooth Gradient Scrim Over Player Controls ----------------
-            var scrimTopEl = null;
-            var scrimBotEl = null;
+            // ---------------- Smooth Gradient Scrim ----------------
+            var scrimTopEl = null, scrimBotEl = null;
             function ensureScrims() {
               if (!document.body) return;
               if (!scrimTopEl) {
                 scrimTopEl = document.createElement("div");
                 scrimTopEl.id = "lt-scrim-top";
-                scrimTopEl.style.cssText =
-                  "position:fixed;top:0;left:0;right:0;height:32vh;" +
-                  "background:linear-gradient(to bottom,rgba(0,0,0,0.88) 0%,rgba(0,0,0,0.48) 52%,rgba(0,0,0,0) 100%);" +
-                  "pointer-events:none;z-index:1;opacity:0;transition:opacity 0.2s ease;will-change:opacity;";
+                scrimTopEl.style.cssText = "position:fixed;top:0;left:0;right:0;height:32vh;background:linear-gradient(to bottom,rgba(0,0,0,0.88) 0%,rgba(0,0,0,0.48) 52%,rgba(0,0,0,0) 100%);pointer-events:none;z-index:1;opacity:0;transition:opacity 0.2s ease;will-change:opacity;";
                 document.body.appendChild(scrimTopEl);
               }
               if (!scrimBotEl) {
                 scrimBotEl = document.createElement("div");
                 scrimBotEl.id = "lt-scrim-bot";
-                scrimBotEl.style.cssText =
-                  "position:fixed;bottom:0;left:0;right:0;height:52vh;" +
-                  "background:linear-gradient(to top,rgba(0,0,0,0.92) 0%,rgba(0,0,0,0.62) 48%,rgba(0,0,0,0) 100%);" +
-                  "pointer-events:none;z-index:1;opacity:0;transition:opacity 0.2s ease;will-change:opacity;";
+                scrimBotEl.style.cssText = "position:fixed;bottom:0;left:0;right:0;height:52vh;background:linear-gradient(to top,rgba(0,0,0,0.92) 0%,rgba(0,0,0,0.62) 48%,rgba(0,0,0,0) 100%);pointer-events:none;z-index:1;opacity:0;transition:opacity 0.2s ease;will-change:opacity;";
                 document.body.appendChild(scrimBotEl);
               }
             }
@@ -1063,10 +1064,7 @@ jobs:
               if (!scrimTopEl || !scrimBotEl) return;
               var show = isPlayerControlsVisible();
               var targetOp = show ? "1" : "0";
-              if (scrimTopEl.style.opacity !== targetOp) {
-                scrimTopEl.style.opacity = targetOp;
-                scrimBotEl.style.opacity = targetOp;
-              }
+              if (scrimTopEl.style.opacity !== targetOp) { scrimTopEl.style.opacity = targetOp; scrimBotEl.style.opacity = targetOp; }
               if (show) {
                 var overlays = document.querySelectorAll("ytlr-watch-default, .ytlr-watch-default, ytlr-player-controls-content, .ytlr-player-controls-content");
                 for (var i = 0; i < overlays.length; i++) {
@@ -1074,32 +1072,42 @@ jobs:
                     overlays[i].__ltZFixed = true;
                     var cs = window.getComputedStyle(overlays[i]);
                     if (cs.position === "static") overlays[i].style.position = "relative";
-                    if (!overlays[i].style.zIndex || parseInt(overlays[i].style.zIndex, 10) < 2) {
-                      overlays[i].style.zIndex = "2";
-                    }
+                    if (!overlays[i].style.zIndex || parseInt(overlays[i].style.zIndex, 10) < 2) overlays[i].style.zIndex = "2";
                   }
                 }
               }
             }
 
-            // ---------------- Seek-Safe Video Events & Transparent Poster ----------------
-            var isSeeking = false;
-            var lastSeekTime = 0;
-            var skippedSegKeys = {};
+            // ---------------- Seek-Safe Video Events + Screen-On + Sleep-On-End ----------------
+            var isSeeking = false, lastSeekTime = 0, skippedSegKeys = {};
+
+            function notifyPlaying(isPlaying) {
+              try {
+                var b = bridge();
+                if (b && b.setVideoPlaying) b.setVideoPlaying(!!isPlaying);
+              } catch (_) {}
+            }
 
             function fixVideoPosters() {
               var v = document.querySelector("video");
               if (!v) return;
-              if (!v.getAttribute("poster")) {
-                v.setAttribute("poster", TRANSPARENT_POSTER);
-              }
+              if (!v.getAttribute("poster")) v.setAttribute("poster", TRANSPARENT_POSTER);
               if (!v.__ltEventsBound) {
                 v.__ltEventsBound = true;
                 v.addEventListener("seeking", function () { isSeeking = true; lastSeekTime = Date.now(); });
                 v.addEventListener("seeked", function () { isSeeking = false; lastSeekTime = Date.now(); });
-                v.addEventListener("loadedmetadata", function () { applyVideoSettings(true); scheduleQualityRetries(); renderSBSegments(); });
-                v.addEventListener("play", function () { applyVideoSettings(true); renderSBSegments(); });
-                v.addEventListener("playing", function () { applyVideoSettings(true); applyQuality(false); renderSBSegments(); });
+                v.addEventListener("loadedmetadata", function () { applyVideoSettings(true); scheduleQualityRetries(); renderSBSegments(); ensureAudioNorm(this); });
+                v.addEventListener("play", function () { notifyPlaying(true); applyVideoSettings(true); renderSBSegments(); ensureAudioNorm(this); });
+                v.addEventListener("playing", function () { notifyPlaying(true); applyVideoSettings(true); applyQuality(false); renderSBSegments(); });
+                v.addEventListener("pause", function () { notifyPlaying(false); });
+                v.addEventListener("emptied", function () { notifyPlaying(false); });
+                v.addEventListener("ended", function () {
+                  notifyPlaying(false);
+                  if (cfg.sleepOnEnd) {
+                    var b = bridge();
+                    if (b && b.onVideoEndedForSleep) b.onVideoEndedForSleep();
+                  }
+                });
                 v.addEventListener("ratechange", function () {
                   var p = getPlayer();
                   if (p && p.classList && p.classList.contains("ad-showing")) return;
@@ -1114,53 +1122,72 @@ jobs:
               img.__ltFbBound = true;
               img.addEventListener("error", function () {
                 var s = img.src || "";
-                if (s.indexOf("maxresdefault.jpg") !== -1) img.src = s.replace("maxresdefault.jpg", "sddefault.jpg");
+                if (s.indexOf("dearrow-thumb.ajay.app") !== -1 && origUrl) img.src = origUrl;
+                else if (s.indexOf("maxresdefault.jpg") !== -1) img.src = s.replace("maxresdefault.jpg", "sddefault.jpg");
                 else if (s.indexOf("sddefault.jpg") !== -1) img.src = s.replace("sddefault.jpg", "hqdefault.jpg");
                 else if (origUrl && img.src !== origUrl) img.src = origUrl;
               });
             }
 
             function upgradeDomThumbs() {
-              if (!cfg.hdThumbnails) return;
+              if (!cfg.hdThumbnails && !cfg.deArrowThumb) return;
               var imgs = document.querySelectorAll("img[src*='ytimg.com/vi']");
               for (var i = 0; i < imgs.length; i++) {
-                var img = imgs[i];
-                var src = img.src || "";
-                var up = upgradeThumbUrl(src);
+                var img = imgs[i], src = img.src || "", up = upgradeThumbUrl(src);
                 if (up !== src) { attachFallback(img, src); img.src = up; }
               }
             }
 
+            // ---------------- Return YouTube Dislike Badge ----------------
+            var rydBadge = null;
+            function formatCompact(n) {
+              if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + " Mn";
+              if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + " B";
+              return String(n);
+            }
+            async function loadRYD(vid) {
+              if (!cfg.returnYouTubeDislike || !vid) { if (rydBadge) rydBadge.style.display = "none"; return; }
+              try {
+                var r = await fetch("https://returnyoutubedislikeapi.com/votes?videoId=" + encodeURIComponent(vid));
+                if (!r.ok) return;
+                var d = await r.json();
+                if (d && typeof d.dislikes === "number" && document.body) {
+                  if (!rydBadge) {
+                    rydBadge = document.createElement("div");
+                    rydBadge.id = "lt-ryd-badge";
+                    rydBadge.style.cssText = "position:fixed;top:22px;right:24px;color:#F1F1F1;font:500 14px Roboto,Arial,sans-serif;text-shadow:0 1px 4px rgba(0,0,0,0.9);z-index:2147483640;pointer-events:none;opacity:0;transition:opacity .2s;";
+                    document.body.appendChild(rydBadge);
+                  }
+                  rydBadge.textContent = "👎 " + formatCompact(d.dislikes);
+                  rydBadge.style.display = "block";
+                }
+              } catch (_) {}
+            }
+
             // ---------------- Toast ----------------
-            var toastEl = null;
-            var toastTimer = null;
+            var toastEl = null, toastTimer = null;
             function showToast(msg) {
               if (!cfg.toastNotify || !msg || !document.body) return;
               if (!toastEl) {
                 toastEl = document.createElement("div");
-                toastEl.style.cssText =
-                  "position:fixed;bottom:34px;left:50%;transform:translateX(-50%);" +
-                  "background:#212121;color:#fff;border:1px solid rgba(255,255,255,0.12);" +
-                  "padding:10px 22px;border-radius:999px;font:500 15px Roboto,Arial,sans-serif;" +
-                  "z-index:2147483647;pointer-events:none;opacity:0;transition:opacity .16s;";
+                toastEl.style.cssText = "position:fixed;bottom:34px;left:50%;transform:translateX(-50%);background:#212121;color:#fff;border:1px solid rgba(255,255,255,0.12);padding:10px 22px;border-radius:999px;font:500 15px Roboto,Arial,sans-serif;z-index:2147483647;pointer-events:none;opacity:0;transition:opacity .16s;";
                 document.body.appendChild(toastEl);
               }
               toastEl.textContent = msg;
               toastEl.style.opacity = "1";
               clearTimeout(toastTimer);
-              toastTimer = setTimeout(function () { if (toastEl) toastEl.style.opacity = "0"; }, 1800);
+              toastTimer = setTimeout(function () { if (toastEl) toastEl.style.opacity = "0"; }, 2200);
             }
 
             function applyStyles() {
               var st = document.getElementById("lt-style");
-              if (!st) {
-                st = document.createElement("style");
-                st.id = "lt-style";
-                (document.head || document.documentElement).appendChild(st);
-              }
+              if (!st) { st = document.createElement("style"); st.id = "lt-style"; (document.head || document.documentElement).appendChild(st); }
               var rules = [
                 "html,body{background-color:#000;}",
-                "ytlr-video-title-renderer,ytlr-video-title-renderer *,ytlr-watch-metadata,ytlr-watch-metadata *,ytlr-player-controls-content yt-formatted-string,ytlr-player-controls-content span,.ytlr-progress-bar__time,.ytlr-progress-bar__time *,.ytlr-tile-metadata-renderer,.ytlr-tile-metadata-renderer *,ytlr-tile-metadata-renderer yt-formatted-string{background-color:transparent!important;text-shadow:0 1px 4px rgba(0,0,0,0.85)!important;}",
+                // Aggressive removal of black boxes behind timestamps, "•" separators, and player overlay text!
+                "ytlr-video-title-renderer,ytlr-video-title-renderer *,ytlr-watch-metadata,ytlr-watch-metadata *,ytlr-player-controls-content,ytlr-player-controls-content *,ytlr-progress-bar,ytlr-progress-bar yt-formatted-string,ytlr-progress-bar span,.ytlr-progress-bar__time,.ytlr-progress-bar__time *,.ytlr-progress-bar__label,.ytlr-progress-bar__label *,.ytlr-watch-metadata__byline,.ytlr-watch-metadata__byline *,.ytlr-tile-metadata-renderer,.ytlr-tile-metadata-renderer *,.ytlr-video-owner-renderer,.ytlr-video-owner-renderer *,.ytlr-byline-renderer,.ytlr-byline-renderer *,yt-formatted-string span,yt-formatted-string{background:transparent!important;background-color:transparent!important;text-shadow:0 1px 4px rgba(0,0,0,0.9)!important;}",
+                // Preserve crisp pill backgrounds ONLY on buttons/focus pills
+                "ytlr-button-renderer,ytlr-button-renderer *,.ytlr-button-renderer--focused,.ytlr-button-renderer--focused *,ytlr-toggle-button-renderer{text-shadow:none!important;}",
                 ".lt-sb-overlay{position:absolute!important;top:0!important;left:0!important;right:0!important;bottom:0!important;pointer-events:none!important;z-index:20!important;overflow:hidden!important;border-radius:999px!important;}",
                 ".lt-sb-seg{position:absolute!important;top:0!important;bottom:0!important;opacity:0.92!important;pointer-events:none!important;}"
               ];
@@ -1174,12 +1201,9 @@ jobs:
               st.textContent = rules.join("\n");
             }
 
-            function getPlayer() {
-              return document.getElementById("movie_player") || document.querySelector(".html5-video-player");
-            }
+            function getPlayer() { return document.getElementById("movie_player") || document.querySelector(".html5-video-player"); }
 
-            var adWasMuted = null;
-            var lastSkip = 0;
+            var adWasMuted = null, lastSkip = 0;
             function handleAds() {
               if (!cfg.adBlock) return;
               var now = Date.now();
@@ -1187,8 +1211,7 @@ jobs:
                 var btn = document.querySelector(".ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button");
                 if (btn && btn.offsetParent !== null) { btn.click(); lastSkip = now; showToast("Reklam atlandı"); return; }
               }
-              var p = getPlayer();
-              var v = document.querySelector("video");
+              var p = getPlayer(), v = document.querySelector("video");
               if (!p || !v) return;
               if (p.classList && p.classList.contains("ad-showing")) {
                 if (adWasMuted === null) adWasMuted = v.muted;
@@ -1200,32 +1223,21 @@ jobs:
               }
             }
 
-            var lastQualVid = null;
-            var qualTimers = [];
+            var lastQualVid = null, qualTimers = [];
             var QUALITY_RANK = ["hd2160", "hd1440", "hd1080", "hd720", "large", "medium", "small", "tiny"];
 
             function getVid() {
               var m = location.href.match(/[?&]v=([a-zA-Z0-9_-]{11})/) || location.href.match(/\/watch\/([a-zA-Z0-9_-]{11})/);
               if (m) return m[1];
-              try {
-                var p = getPlayer();
-                if (p && typeof p.getVideoData === "function") {
-                  var d = p.getVideoData();
-                  if (d && d.video_id) return d.video_id;
-                }
-              } catch (_) {}
+              try { var p = getPlayer(); if (p && typeof p.getVideoData === "function") { var d = p.getVideoData(); if (d && d.video_id) return d.video_id; } } catch (_) {}
               return null;
             }
 
             function applyVideoSettings(force) {
-              var v = document.querySelector("video");
-              if (!v) return;
-              var p = getPlayer();
-              if (p && p.classList && p.classList.contains("ad-showing")) return;
+              var v = document.querySelector("video"); if (!v) return;
+              var p = getPlayer(); if (p && p.classList && p.classList.contains("ad-showing")) return;
               var spd = cfg.playbackSpeed > 0 ? cfg.playbackSpeed : 1.0;
-              if ((force || spd !== 1.0) && Math.abs(v.playbackRate - spd) > 0.05) {
-                try { v.playbackRate = spd; } catch (_) {}
-              }
+              if ((force || spd !== 1.0) && Math.abs(v.playbackRate - spd) > 0.05) { try { v.playbackRate = spd; } catch (_) {} }
               if (v.loop !== !!cfg.autoLoop) v.loop = !!cfg.autoLoop;
             }
 
@@ -1234,22 +1246,16 @@ jobs:
               if (available.indexOf(target) !== -1) return target;
               var tIdx = QUALITY_RANK.indexOf(target);
               if (tIdx === -1) return available[0];
-              for (var i = tIdx + 1; i < QUALITY_RANK.length; i++) {
-                if (available.indexOf(QUALITY_RANK[i]) !== -1) return QUALITY_RANK[i];
-              }
-              for (var j = tIdx - 1; j >= 0; j--) {
-                if (available.indexOf(QUALITY_RANK[j]) !== -1) return QUALITY_RANK[j];
-              }
+              for (var i = tIdx + 1; i < QUALITY_RANK.length; i++) if (available.indexOf(QUALITY_RANK[i]) !== -1) return QUALITY_RANK[i];
+              for (var j = tIdx - 1; j >= 0; j--) if (available.indexOf(QUALITY_RANK[j]) !== -1) return QUALITY_RANK[j];
               return available[0];
             }
 
             function applyQuality(force) {
               if (!cfg.defaultQuality || cfg.defaultQuality === "auto") return;
-              var vid = getVid();
-              if (!vid || (!force && vid === lastQualVid)) return;
+              var vid = getVid(); if (!vid || (!force && vid === lastQualVid)) return;
               try {
-                var p = getPlayer();
-                if (!p) return;
+                var p = getPlayer(); if (!p) return;
                 var avail = (typeof p.getAvailableQualityLevels === "function") ? p.getAvailableQualityLevels() : [];
                 var target = pickClosestQuality(cfg.defaultQuality, avail);
                 if (typeof p.setPlaybackQualityRange === "function") p.setPlaybackQualityRange(target, target);
@@ -1262,32 +1268,30 @@ jobs:
               for (var i = 0; i < qualTimers.length; i++) clearTimeout(qualTimers[i]);
               qualTimers = [];
               if (!cfg.defaultQuality || cfg.defaultQuality === "auto") return;
-              [350, 1200, 2800].forEach(function (ms) {
-                qualTimers.push(setTimeout(function () { applyQuality(true); }, ms));
-              });
+              [350, 1200, 2800].forEach(function (ms) { qualTimers.push(setTimeout(function () { applyQuality(true); }, ms)); });
             }
 
             function applySubtitles() {
               try {
-                var p = getPlayer();
-                if (!p) return;
+                var p = getPlayer(); if (!p) return;
                 if (cfg.subtitleLang === "off") { if (typeof p.unloadModule === "function") p.unloadModule("captions"); return; }
                 if (typeof p.loadModule === "function") p.loadModule("captions");
                 if (cfg.subtitleLang !== "auto" && typeof p.setOption === "function") p.setOption("captions", "track", { languageCode: cfg.subtitleLang });
               } catch (_) {}
             }
 
-            // ---------------- SponsorBlock Skip (Seek-Safe) + Progress Bar Overlay ----------------
-            var lastVid = null; var sbSegs = []; var lastSb = 0;
+            // ---------------- SponsorBlock (skip / show / ask + highlight + progress bar) ----------------
+            var lastVid = null, sbSegs = [], lastSb = 0;
             var SB_LBL = {
               sponsor: "Sponsor atlandı", intro: "Giriş atlandı", outro: "Çıkış atlandı",
               selfpromo: "Tanıtım atlandı", interaction: "Abone hatırlatması atlandı",
-              preview: "Önizleme atlandı", music_offtopic: "Müzik dışı kısım atlandı", filler: "Doldurma atlandı"
+              preview: "Önizleme atlandı", music_offtopic: "Müzik dışı kısım atlandı",
+              filler: "Doldurma atlandı", poi_highlight: "Öne çıkan an"
             };
             var SB_COLORS = {
               sponsor: "#00d400", intro: "#00ffff", outro: "#0202ed",
               selfpromo: "#ffff00", interaction: "#cc00ff", preview: "#008fd6",
-              music_offtopic: "#ff9900", filler: "#7300ff"
+              music_offtopic: "#ff9900", filler: "#7300ff", poi_highlight: "#ff1684"
             };
 
             function sbCats() {
@@ -1296,26 +1300,17 @@ jobs:
               if (cfg.sbOutro) c.push("outro"); if (cfg.sbSelfPromo) c.push("selfpromo");
               if (cfg.sbInteraction) c.push("interaction"); if (cfg.sbPreview) c.push("preview");
               if (cfg.sbMusicOfftopic) c.push("music_offtopic"); if (cfg.sbFiller) c.push("filler");
+              if (cfg.sbHighlight) c.push("poi_highlight");
               return c;
             }
 
             function findProgressBarTrack() {
-              var selectors = [
-                ".ytlr-progress-bar__slider",
-                ".ytlr-progress-bar__bar",
-                "ytlr-progress-bar .ytlr-progress-bar__track",
-                ".ytp-progress-bar",
-                "[role='slider']",
-                "ytlr-progress-bar"
-              ];
+              var selectors = [".ytlr-progress-bar__slider", ".ytlr-progress-bar__bar", "ytlr-progress-bar .ytlr-progress-bar__track", ".ytp-progress-bar", "[role='slider']", "ytlr-progress-bar"];
               for (var i = 0; i < selectors.length; i++) {
                 var list = document.querySelectorAll(selectors[i]);
                 for (var j = 0; j < list.length; j++) {
-                  var el = list[j];
-                  var r = el.getBoundingClientRect();
-                  if (r.width > (window.innerWidth || 1280) * 0.45 && r.height >= 2 && r.height <= 32) {
-                    return el;
-                  }
+                  var el = list[j], r = el.getBoundingClientRect();
+                  if (r.width > (window.innerWidth || 1280) * 0.45 && r.height >= 2 && r.height <= 32) return el;
                 }
               }
               return null;
@@ -1329,50 +1324,32 @@ jobs:
               }
               var v = document.querySelector("video");
               if (!v || !isFinite(v.duration) || v.duration <= 0) return;
-              var track = findProgressBarTrack();
-              if (!track) return;
-
-              if (!track.__ltPosFixed) {
-                track.__ltPosFixed = true;
-                var cs = window.getComputedStyle(track);
-                if (cs.position === "static") track.style.position = "relative";
-              }
-
+              var track = findProgressBarTrack(); if (!track) return;
+              if (!track.__ltPosFixed) { track.__ltPosFixed = true; if (window.getComputedStyle(track).position === "static") track.style.position = "relative"; }
               var overlay = track.querySelector(".lt-sb-overlay");
               if (!overlay) {
                 var stale = document.querySelector(".lt-sb-overlay");
                 if (stale && stale.parentElement) stale.parentElement.removeChild(stale);
-                overlay = document.createElement("div");
-                overlay.className = "lt-sb-overlay";
-                track.appendChild(overlay);
+                overlay = document.createElement("div"); overlay.className = "lt-sb-overlay"; track.appendChild(overlay);
               }
-
-              var sig = v.duration.toFixed(1) + "|" + sbSegs.map(function (s) {
-                return s.category + ":" + s.segment[0].toFixed(1) + "-" + s.segment[1].toFixed(1);
-              }).join(",");
+              var sig = v.duration.toFixed(1) + "|" + sbSegs.map(function (s) { return s.category + ":" + s.segment[0].toFixed(1) + "-" + s.segment[1].toFixed(1); }).join(",");
               if (overlay.getAttribute("data-lt-sig") === sig) return;
-              overlay.setAttribute("data-lt-sig", sig);
-              overlay.innerHTML = "";
-
+              overlay.setAttribute("data-lt-sig", sig); overlay.innerHTML = "";
               var dur = v.duration;
               for (var i = 0; i < sbSegs.length; i++) {
-                var s = sbSegs[i];
-                if (!s || !Array.isArray(s.segment)) continue;
+                var s = sbSegs[i]; if (!s || !Array.isArray(s.segment)) continue;
                 var start = Math.max(0, Math.min(dur, s.segment[0]));
                 var end = Math.max(start, Math.min(dur, s.segment[1]));
-                var leftPct = (start / dur) * 100;
-                var widthPct = Math.max(0.4, ((end - start) / dur) * 100);
-                var bar = document.createElement("div");
-                bar.className = "lt-sb-seg";
-                bar.style.left = leftPct.toFixed(3) + "%";
-                bar.style.width = widthPct.toFixed(3) + "%";
+                var bar = document.createElement("div"); bar.className = "lt-sb-seg";
+                bar.style.left = ((start / dur) * 100).toFixed(3) + "%";
+                bar.style.width = Math.max(0.5, ((end - start) / dur) * 100).toFixed(3) + "%";
                 bar.style.backgroundColor = SB_COLORS[s.category] || "#00d400";
                 overlay.appendChild(bar);
               }
             }
 
             async function loadSB(vid) {
-              sbSegs = []; skippedSegKeys = {};
+              sbSegs = []; skippedSegKeys = {}; pendingAskSeg = null;
               if (!cfg.sponsorBlock || !vid) { renderSBSegments(); return; }
               var cats = sbCats(); if (!cats.length) { renderSBSegments(); return; }
               try {
@@ -1384,6 +1361,8 @@ jobs:
 
             function checkSB() {
               if (!cfg.sponsorBlock || !sbSegs.length || isSeeking) return;
+              var mode = cfg.sbMode || "skip";
+              if (mode === "show") return;
               var now = Date.now();
               if (now - lastSeekTime < 1400 || now - lastSb < 1600) return;
               var v = document.querySelector("video");
@@ -1391,13 +1370,20 @@ jobs:
               var t = v.currentTime;
               for (var i = 0; i < sbSegs.length; i++) {
                 var s = sbSegs[i];
+                if (s.category === "poi_highlight") continue;
                 var key = s.UUID || (s.category + ":" + s.segment[0].toFixed(1) + "-" + s.segment[1].toFixed(1));
                 if (skippedSegKeys[key]) continue;
                 if (t >= s.segment[0] && t < s.segment[1] - 0.6) {
                   skippedSegKeys[key] = 1;
                   lastSb = now;
-                  v.currentTime = Math.min(s.segment[1], v.duration - 0.15);
-                  showToast(SB_LBL[s.category] || "Bölüm atlandı");
+                  if (mode === "ask") {
+                    pendingAskSeg = s;
+                    showToast((SB_LBL[s.category] || "Bölüm") + " — Atlamak için OK");
+                  } else {
+                    lastUndoInfo = { from: t, at: now };
+                    v.currentTime = Math.min(s.segment[1], v.duration - 0.15);
+                    showToast(SB_LBL[s.category] || "Bölüm atlandı");
+                  }
                   break;
                 }
               }
@@ -1432,7 +1418,7 @@ jobs:
               var vid = getVid();
               if (vid && vid !== lastVid) {
                 lastVid = vid; lastQualVid = null;
-                loadSB(vid); loadDeArrow(vid); applySubtitles(); scheduleQualityRetries();
+                loadSB(vid); loadDeArrow(vid); loadRYD(vid); applySubtitles(); scheduleQualityRetries();
               }
             }, 1200);
 
@@ -1441,6 +1427,7 @@ jobs:
               updateScrims();
               patchSpeedMenuLabel();
               renderSBSegments();
+              if (rydBadge) rydBadge.style.opacity = isPlayerControlsVisible() ? "1" : "0";
               if (!isFullscreenVideoActive()) upgradeDomThumbs();
             }, 2400);
           })();
@@ -1477,6 +1464,8 @@ jobs:
           import android.webkit.WebResourceResponse
           import android.webkit.WebSettings
           import android.webkit.WebView
+          import android.webkit.RenderProcessGoneDetail
+          import android.webkit.WebResourceError
           import android.webkit.WebViewClient
           import android.widget.FrameLayout
           import android.widget.ImageView
@@ -1552,7 +1541,7 @@ jobs:
 
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
-                  window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                  // FLAG_KEEP_SCREEN_ON is now enabled dynamically ONLY during active video playback
                   hideSystemUI()
 
                   prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -1699,7 +1688,7 @@ jobs:
                   }
               }
 
-              private fun showMaterialUpdateDialog(tag: String, localVer: String, onUpdate: () -> Unit) {
+              private fun showMaterialUpdateDialog(tag: String, localVer: String, notes: String = "", onUpdate: () -> Unit) {
                   modalCard.removeAllViews()
                   modalVisible = true
 
@@ -1722,7 +1711,7 @@ jobs:
                   modalCard.addView(headerRow)
 
                   modalCard.addView(TextView(this).apply {
-                      text = "Yeni sürüm: $tag\nGeçerli sürüm: v$localVer"
+                      text = if (notes.isNotEmpty()) "Yeni sürüm: $tag\nGeçerli sürüm: v$localVer\n\nYenilikler:\n$notes" else "Yeni sürüm: $tag\nGeçerli sürüm: v$localVer"
                       textSize = 15f
                       setTextColor(Color.parseColor("#CCCCCC"))
                       setLineSpacing(dp(4).toFloat(), 1f)
@@ -2197,8 +2186,8 @@ jobs:
               }
 
               private fun currentVersion(): String = try {
-                  packageManager.getPackageInfo(packageName, 0).versionName ?: "1.12.0"
-              } catch (_: Exception) { "1.12.0" }
+                  packageManager.getPackageInfo(packageName, 0).versionName ?: "1.13.0"
+              } catch (_: Exception) { "1.13.0" }
 
               private fun parseVer(v: String): List<Int> =
                   v.trim().removePrefix("v").removePrefix("V").split(".").mapNotNull { it.takeWhile { c -> c.isDigit() }.toIntOrNull() }
@@ -2212,10 +2201,76 @@ jobs:
                   return false
               }
 
+              private fun isAllowedDomain(host: String): Boolean {
+                  val allowed = listOf("youtube.com", "youtu.be", "googlevideo.com", "ytimg.com", "accounts.google.com", "myaccount.google.com", "googleapis.com", "gstatic.com", "google.com")
+                  return allowed.any { host == it || host.endsWith(".$it") }
+              }
+
+              private fun isBridgeAllowed(): Boolean {
+                  return try {
+                      val u = Uri.parse(webView.url ?: "")
+                      val h = u.host?.lowercase(Locale.ROOT) ?: ""
+                      h == "youtube.com" || h.endsWith(".youtube.com")
+                  } catch (_: Exception) { false }
+              }
+
+              private fun showOfflineErrorModal() {
+                  modalCard.removeAllViews(); modalVisible = true
+                  modalCard.addView(TextView(this).apply {
+                      text = "Bağlantı Yok"; textSize = 20f; setTypeface(null, Typeface.BOLD)
+                      setTextColor(Color.parseColor("#F1F1F1")); setPadding(0, 0, 0, dp(10))
+                  })
+                  modalCard.addView(TextView(this).apply {
+                      text = "İnternet bağlantısı kurulamadı. Lütfen ağ bağlantınızı kontrol edin."
+                      textSize = 15f; setTextColor(Color.parseColor("#CCCCCC")); setPadding(0, 0, 0, dp(20))
+                  })
+                  val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END }
+                  val retryBtn = makeModalButton("Tekrar Dene", true) { closeModal(); webView.reload() }
+                  btnRow.addView(retryBtn)
+                  modalCard.addView(btnRow)
+                  modalOverlay.visibility = View.VISIBLE
+                  retryBtn.post { retryBtn.requestFocus() }
+              }
+
+              private fun recoverWebView() {
+                  val lastUrl = try { webView.url ?: getStartUrl() } catch (_: Exception) { getStartUrl() }
+                  try {
+                      rootLayout.removeView(webView)
+                      webView.destroy()
+                  } catch (_: Exception) {}
+                  webView = WebView(this)
+                  setupWebView(webView)
+                  rootLayout.addView(webView, 0, FrameLayout.LayoutParams(-1, -1))
+                  webView.loadUrl(lastUrl)
+                  Toast.makeText(this, "Oynatıcı kurtarıldı", Toast.LENGTH_SHORT).show()
+              }
+
+              private fun exportSettingsJson() {
+                  try {
+                      val f = File(getExternalFilesDir(null) ?: filesDir, "litetube-settings.json")
+                      f.writeText(prefs.getString(CONFIG_KEY, "{}") ?: "{}")
+                      Toast.makeText(this, "Kaydedildi: ${f.name}", Toast.LENGTH_LONG).show()
+                  } catch (e: Exception) { Toast.makeText(this, "Dışa aktarma hatası", Toast.LENGTH_SHORT).show() }
+              }
+
+              private fun importSettingsJson() {
+                  try {
+                      val f = File(getExternalFilesDir(null) ?: filesDir, "litetube-settings.json")
+                      if (!f.exists()) { Toast.makeText(this, "Dosya bulunamadı", Toast.LENGTH_SHORT).show(); return }
+                      val txt = f.readText()
+                      JSONObject(txt)
+                      prefs.edit().putString(CONFIG_KEY, txt).apply()
+                      pushCfgToJs()
+                      Toast.makeText(this, "Ayarlar yüklendi", Toast.LENGTH_SHORT).show()
+                  } catch (e: Exception) { Toast.makeText(this, "İçe aktarma hatası", Toast.LENGTH_SHORT).show() }
+              }
+
               private fun checkForUpdates(manual: Boolean) {
                   Thread {
                       try {
-                          val conn = (URL(GITHUB_API).openConnection() as HttpURLConnection).apply {
+                          val beta = getStr("updateChannel", "stable") == "beta"
+                          val apiUrl = if (beta) "https://api.github.com/repos/hasanbkaylan/LiteTube-TV/releases?per_page=10" else GITHUB_API
+                          val conn = (URL(apiUrl).openConnection() as HttpURLConnection).apply {
                               requestMethod = "GET"; setRequestProperty("Accept", "application/vnd.github+json")
                               setRequestProperty("User-Agent", "LiteTubeTV"); connectTimeout = 8000; readTimeout = 8000
                           }
@@ -2223,22 +2278,34 @@ jobs:
                               if (manual) runOnUiThread { Toast.makeText(this, "Kontrol başarısız (${conn.responseCode})", Toast.LENGTH_SHORT).show() }
                               return@Thread
                           }
-                          val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                          val raw = conn.inputStream.bufferedReader().use { it.readText() }
+                          val json = if (beta) {
+                              val arr = org.json.JSONArray(raw)
+                              if (arr.length() == 0) return@Thread
+                              arr.getJSONObject(0)
+                          } else JSONObject(raw)
                           val tag = json.optString("tag_name", "")
+                          val notes = json.optString("body", "").take(600).trim()
                           val local = currentVersion()
                           val assets = json.optJSONArray("assets")
-                          var apkUrl = ""; var apkName = "LiteTubeTV-update.apk"
+                          var apkUrl = ""; var apkName = "LiteTubeTV-update.apk"; var expectedSha = ""
                           if (assets != null) {
                               for (i in 0 until assets.length()) {
                                   val a = assets.getJSONObject(i)
                                   val name = a.optString("name", "")
-                                  if (name.endsWith(".apk", true)) { apkUrl = a.optString("browser_download_url", ""); apkName = name; break }
+                                  if (name.endsWith(".apk", true)) {
+                                      apkUrl = a.optString("browser_download_url", "")
+                                      apkName = name
+                                      val d = a.optString("digest", "")
+                                      if (d.startsWith("sha256:")) expectedSha = d.removePrefix("sha256:").lowercase(Locale.ROOT)
+                                      break
+                                  }
                               }
                           }
                           if (tag.isNotEmpty() && apkUrl.isNotEmpty() && isNewer(tag, local)) {
                               runOnUiThread {
                                   if (isFinishing) return@runOnUiThread
-                                  showMaterialUpdateDialog(tag, local) { downloadAndInstall(apkUrl, apkName) }
+                                  showMaterialUpdateDialog(tag, local, notes) { downloadAndInstall(apkUrl, apkName, expectedSha) }
                               }
                           } else if (manual) {
                               runOnUiThread { Toast.makeText(this, "Güncel sürüm kullanılıyor (v$local)", Toast.LENGTH_SHORT).show() }
@@ -2249,7 +2316,7 @@ jobs:
                   }.start()
               }
 
-              private fun downloadAndInstall(url: String, fileName: String) {
+              private fun downloadAndInstall(url: String, fileName: String, expectedSha: String = "") {
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
                       closeModal()
                       Toast.makeText(this, "Bilinmeyen kaynaklardan yükleme iznini açın", Toast.LENGTH_LONG).show()
@@ -2329,9 +2396,24 @@ jobs:
                       override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                           val u = request?.url?.toString() ?: ""
                           if (u.contains("litetube-update")) { runOnUiThread { checkForUpdates(true) }; return true }
+                          if (u.contains("litetube-export")) { runOnUiThread { exportSettingsJson() }; return true }
+                          if (u.contains("litetube-import")) { runOnUiThread { importSettingsJson() }; return true }
                           if (u.contains("litetube-clear-cache")) { runOnUiThread { webView.clearCache(true); Toast.makeText(this@MainActivity, "Önbellek temizlendi", Toast.LENGTH_SHORT).show() }; return true }
                           if (u.contains("litetube-reset")) { runOnUiThread { prefs.edit().remove(CONFIG_KEY).apply(); webView.reload() }; return true }
+                          if (request?.isForMainFrame == true) {
+                              val h = request.url?.host?.lowercase(Locale.ROOT) ?: ""
+                              if (h.isNotEmpty() && !isAllowedDomain(h)) return true
+                          }
                           return false
+                      }
+                      override fun onReceivedError(view: WebView?, req: WebResourceRequest?, err: WebResourceError?) {
+                          if (req?.isForMainFrame == true) {
+                              runOnUiThread { showOfflineErrorModal() }
+                          }
+                      }
+                      override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                          runOnUiThread { recoverWebView() }
+                          return true
                       }
                       override fun shouldInterceptRequest(view: WebView?, req: WebResourceRequest?): WebResourceResponse? {
                           if (getBool("adBlock", true)) {
@@ -2367,20 +2449,42 @@ jobs:
 
               inner class TvBridge {
                   @JavascriptInterface fun getConfigJson(): String = prefs.getString(CONFIG_KEY, "{}") ?: "{}"
-                  @JavascriptInterface fun saveConfigJson(json: String) { prefs.edit().putString(CONFIG_KEY, json).apply() }
+                  @JavascriptInterface fun saveConfigJson(json: String) {
+                      runOnUiThread { if (isBridgeAllowed()) prefs.edit().putString(CONFIG_KEY, json).apply() }
+                  }
                   @JavascriptInterface fun getVersionName(): String = currentVersion()
-                  @JavascriptInterface fun checkUpdatesFromJs() { runOnUiThread { checkForUpdates(true) } }
+                  @JavascriptInterface fun setVideoPlaying(playing: Boolean) {
+                      runOnUiThread {
+                          if (playing) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                          else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                      }
+                  }
+                  @JavascriptInterface fun onVideoEndedForSleep() {
+                      runOnUiThread {
+                          if (isBridgeAllowed()) {
+                              Toast.makeText(this@MainActivity, "Video bitti, uygulama kapatılıyor", Toast.LENGTH_SHORT).show()
+                              handler.postDelayed({ finishAffinity() }, 1500)
+                          }
+                      }
+                  }
+                  @JavascriptInterface fun exportSettingsFromJs() { runOnUiThread { if (isBridgeAllowed()) exportSettingsJson() } }
+                  @JavascriptInterface fun importSettingsFromJs() { runOnUiThread { if (isBridgeAllowed()) importSettingsJson() } }
+                  @JavascriptInterface fun checkUpdatesFromJs() { runOnUiThread { if (isBridgeAllowed()) checkForUpdates(true) } }
                   @JavascriptInterface fun clearCacheFromJs() { runOnUiThread {
-                      webView.clearCache(true)
-                      Toast.makeText(this@MainActivity, "Önbellek temizlendi", Toast.LENGTH_SHORT).show()
+                      if (isBridgeAllowed()) {
+                          webView.clearCache(true)
+                          Toast.makeText(this@MainActivity, "Önbellek temizlendi", Toast.LENGTH_SHORT).show()
+                      }
                   } }
                   @JavascriptInterface fun resetSettingsFromJs() { runOnUiThread {
-                      prefs.edit().remove(CONFIG_KEY).apply()
-                      Toast.makeText(this@MainActivity, "Ayarlar sıfırlandı", Toast.LENGTH_SHORT).show()
-                      webView.reload()
+                      if (isBridgeAllowed()) {
+                          prefs.edit().remove(CONFIG_KEY).apply()
+                          Toast.makeText(this@MainActivity, "Ayarlar sıfırlandı", Toast.LENGTH_SHORT).show()
+                          webView.reload()
+                      }
                   } }
-                  @JavascriptInterface fun openDrawerFromJs() { /* Real YouTube TV InnerTube UI is used instead of custom drawer */ }
-                  @JavascriptInterface fun openSpeedDrawerFromJs() { /* Handled natively inside YouTube TV player */ }
+                  @JavascriptInterface fun openDrawerFromJs() {}
+                  @JavascriptInterface fun openSpeedDrawerFromJs() {}
               }
 
               @Suppress("DEPRECATION")
@@ -2415,18 +2519,20 @@ jobs:
         run: |
           APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
           keytool -printcert -jarfile "$APK" | grep -E "Owner:|SHA256:" || true
-          mv "$APK" "LiteTubeTV-v1.12.${GITHUB_RUN_NUMBER}.apk"
+          VER="${GITHUB_REF_NAME#v}"; case "$VER" in [0-9]*) ;; *) VER="1.13.0";; esac
+          mv "$APK" "LiteTubeTV-v${VER}.apk"
 
       - name: Release APK yükle (Artifact)
         uses: actions/upload-artifact@v4
         with:
           name: LiteTubeTV-release-apk
-          path: LiteTubeTV-v1.12.*.apk
+          path: LiteTubeTV-v*.apk
 
-      - name: GitHub Release oluştur ve APK ekle
+      - name: GitHub Release oluştur ve APK ekle (yalnızca v* etiketlerinde)
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.12.${{ github.run_number }}
-          name: LiteTube TV v1.12.${{ github.run_number }}
-          files: LiteTubeTV-v1.12.*.apk
+          tag_name: ${{ github.ref_name }}
+          name: LiteTube TV ${{ github.ref_name }}
+          files: LiteTubeTV-v*.apk
           generate_release_notes: true
