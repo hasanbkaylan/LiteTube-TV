@@ -1,0 +1,116 @@
+name: "🐞 Hata bildirimi / Bug report"
+description: "Bir şey çalışmıyor mu? Bize anlat. / Something not working? Tell us."
+title: "[Hata] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bildirim için teşekkürler! 🙏 Türkçe veya İngilizce yazabilirsin.
+        Ne kadar ayrıntı verirsen o kadar hızlı çözeriz.
+
+        ⚠️ **Hesap bilgilerini, şifreleri ve kişisel verileri paylaşma.**
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Önce şunları kontrol et
+      options:
+        - label: "[Issues](../issues?q=is%3Aissue) bölümünde aynı sorunu aradım"
+          required: true
+        - label: "Uygulamanın [en son sürümünü](../releases/latest) kullanıyorum"
+          required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Uygulama sürümü
+      description: "Kumandada **Menü** tuşu → **Güncelleyici** satırında yazar."
+      placeholder: "ör. 1.12.34"
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Cihaz modeli
+      description: "TV, kutu veya çubuk modeli."
+      placeholder: "ör. Xiaomi TV Stick 4K, Sony Bravia XR, Nvidia Shield"
+    validations:
+      required: true
+
+  - type: input
+    id: android
+    attributes:
+      label: Android / Android TV sürümü
+      description: "Ayarlar → Cihaz tercihleri → Hakkında bölümünde bulunur."
+      placeholder: "ör. Android 11"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Sorun hangi alanda?
+      options:
+        - Reklam engelleme
+        - SponsorBlock
+        - DeArrow
+        - Video kalitesi / kodek / donma
+        - Oynatma hızı
+        - Altyazı
+        - Ayar menüsü / arayüz
+        - Güncelleyici / kurulum
+        - Giriş / hesap
+        - Diğer
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: Ne oldu?
+      description: "Sorunu kısaca anlat."
+      placeholder: "ör. Videoya girince 10 saniye sonra görüntü donuyor, ses devam ediyor."
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ne olmasını bekliyordun?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Nasıl tekrarlanır?
+      placeholder: |
+        1. Uygulamayı aç
+        2. ... videosunu başlat
+        3. ...
+    validations:
+      required: true
+
+  - type: input
+    id: settings
+    attributes:
+      label: İlgili ayarların (varsa)
+      description: "Kalite, kodek, cihaz kimliği gibi değiştirdiğin ayarlar."
+      placeholder: "ör. Kalite 4K, Kodek Otomatik, Cihaz kimliği Android TV Chrome"
+
+  - type: input
+    id: video
+    attributes:
+      label: Video bağlantısı veya kimliği (varsa)
+      description: "Sorun belirli bir videoda oluyorsa."
+      placeholder: "ör. https://youtu.be/xxxxxxxxxxx"
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Ekran görüntüsü veya kayıt (varsa)
+      description: |
+        Görseli buraya sürükleyip bırakabilirsin.
+        ADB kullanıyorsan şu komutun çıktısı çok yardımcı olur: `adb logcat -d > log.txt`
