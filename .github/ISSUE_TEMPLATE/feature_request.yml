@@ -1,0 +1,45 @@
+name: "✨ Özellik isteği / Feature request"
+description: "Yeni bir fikrin mi var? / Have an idea?"
+title: "[İstek] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fikrin için teşekkürler! 💡 Türkçe veya İngilizce yazabilirsin.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Hangi alanla ilgili?
+      options:
+        - Reklam engelleme
+        - SponsorBlock / DeArrow
+        - Video oynatıcı
+        - Altyazı
+        - Ayar menüsü / arayüz
+        - Kumanda kontrolü
+        - Güncelleyici
+        - Diğer
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Hangi sorunu çözüyor?
+      placeholder: "ör. Gece izlerken ekran çok parlak oluyor."
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Önerin nedir?
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Düşündüğün başka çözümler (isteğe bağlı)
