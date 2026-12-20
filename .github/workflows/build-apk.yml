@@ -1,4 +1,4 @@
-name: Build LiteTube TV APK v1.8
+name: Build LiteTube TV APK v1.9
 
 on:
   push:
@@ -73,7 +73,7 @@ jobs:
                   minSdk = 24
                   targetSdk = 34
                   versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
-                  versionName = "1.8.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
+                  versionName = "1.9.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
               }
 
               signingConfigs {
@@ -122,15 +122,12 @@ jobs:
           cat << 'LITETUBE_EOF' > "app/src/main/AndroidManifest.xml"
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
               <uses-permission android:name="android.permission.WAKE_LOCK" />
               <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-
               <uses-feature android:name="android.software.leanback" android:required="false" />
               <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
-
               <application
                   android:allowBackup="false"
                   android:banner="@drawable/banner"
@@ -140,17 +137,13 @@ jobs:
                   android:supportsRtl="true"
                   android:theme="@style/Theme.LiteTubeTV"
                   android:usesCleartextTraffic="false">
-
                   <provider
                       android:name="androidx.core.content.FileProvider"
                       android:authorities="${applicationId}.fileprovider"
                       android:exported="false"
                       android:grantUriPermissions="true">
-                      <meta-data
-                          android:name="android.support.FILE_PROVIDER_PATHS"
-                          android:resource="@xml/file_paths" />
+                      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
                   </provider>
-
                   <activity
                       android:name=".MainActivity"
                       android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
@@ -169,9 +162,7 @@ jobs:
           mkdir -p "app/src/main/res/xml"
           cat << 'LITETUBE_EOF' > "app/src/main/res/xml/file_paths.xml"
           <?xml version="1.0" encoding="utf-8"?>
-          <paths>
-              <external-files-path name="updates" path="Download/" />
-          </paths>
+          <paths><external-files-path name="updates" path="Download/" /></paths>
           LITETUBE_EOF
           mkdir -p "app/src/main/res/values"
           cat << 'LITETUBE_EOF' > "app/src/main/res/values/strings.xml"
@@ -280,55 +271,217 @@ jobs:
                   android:pathData="M46,42.5 C46,41.2 47.4,40.4 48.5,41.1 L67.8,52.6 C68.9,53.2 68.9,54.8 67.8,55.4 L48.5,66.9 C47.4,67.6 46,66.8 46,65.5 Z" />
           </vector>
           LITETUBE_EOF
+          mkdir -p "app/src/main/res/drawable"
+          cat << 'LITETUBE_EOF' > "app/src/main/res/drawable/ic_lt_adblock.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM4,12c0,-4.42 3.58,-8 8,-8 1.85,0 3.55,0.63 4.9,1.69L5.69,16.9C4.63,15.55 4,13.85 4,12zM12,20c-1.85,0 -3.55,-0.63 -4.9,-1.69L18.31,7.1C19.37,8.45 20,10.15 20,12c0,4.42 -3.58,8 -8,8z" />
+          </vector>
+          LITETUBE_EOF
+          mkdir -p "app/src/main/res/drawable"
+          cat << 'LITETUBE_EOF' > "app/src/main/res/drawable/ic_lt_check.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M9,16.17L4.83,12l-1.42,1.41L9,19 21,7l-1.41,-1.41z" />
+          </vector>
+          LITETUBE_EOF
+          mkdir -p "app/src/main/res/drawable"
+          cat << 'LITETUBE_EOF' > "app/src/main/res/drawable/ic_lt_chevron.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M10,6L8.59,7.41 13.17,12l-4.58,4.59L10,18l6,-6z" />
+          </vector>
+          LITETUBE_EOF
+          mkdir -p "app/src/main/res/drawable"
+          cat << 'LITETUBE_EOF' > "app/src/main/res/drawable/ic_lt_clock.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M11.99,2C6.47,2 2,6.48 2,12s4.47,10 9.99,10C17.52,22 22,17.52 22,12S17.52,2 11.99,2zM12,20c-4.42,0 -8,-3.58 -8,-8s3.58,-8 8,-8 8,3.58 8,8 -3.58,8 -8,8zM12.5,7H11v6l5.25,3.15 0.75,-1.23 -4.5,-2.67z" />
+          </vector>
+          LITETUBE_EOF
+          mkdir -p "app/src/main/res/drawable"
+          cat << 'LITETUBE_EOF' > "app/src/main/res/drawable/ic_lt_dearrow.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M12,7c2.76,0 5,2.24 5,5 0,0.65 -0.13,1.26 -0.36,1.83l2.92,2.92c1.51,-1.26 2.7,-2.89 3.43,-4.75 -1.73,-4.39 -6,-7.5 -11,-7.5 -1.4,0 -2.74,0.25 -3.98,0.7l2.16,2.16C10.74,7.13 11.35,7 12,7zM2,4.27l2.28,2.28 0.46,0.46C3.08,8.3 1.78,10.02 1,12c1.73,4.39 6,7.5 11,7.5 1.55,0 3.03,-0.3 4.38,-0.84l0.42,0.42L19.73,22 21,20.73 3.27,3 2,4.27zM7.53,9.8l1.55,1.55c-0.05,0.21 -0.08,0.43 -0.08,0.65 0,1.66 1.34,3 3,3 0.22,0 0.44,-0.03 0.65,-0.08l1.55,1.55c-0.67,0.33 -1.41,0.53 -2.2,0.53 -2.76,0 -5,-2.24 -5,-5 0,-0.79 0.2,-1.53 0.53,-2.2z" />
+          </vector>
+          LITETUBE_EOF
+          mkdir -p "app/src/main/res/drawable"
+          cat << 'LITETUBE_EOF' > "app/src/main/res/drawable/ic_lt_hd.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M19,3H5C3.89,3 3,3.9 3,5v14c0,1.1 0.89,2 2,2h14c1.1,0 2,-0.9 2,-2V5c0,-1.1 -0.9,-2 -2,-2zM11,15H9.5v-2h-2v2H6V9h1.5v2.5h2V9H11v6zM18,14c0,0.55 -0.45,1 -1,1h-4V9h4c0.55,0 1,0.45 1,1v4zM14.5,13.5h2v-3h-2v3z" />
+          </vector>
+          LITETUBE_EOF
+          mkdir -p "app/src/main/res/drawable"
+          cat << 'LITETUBE_EOF' > "app/src/main/res/drawable/ic_lt_player.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M21,3H3C1.9,3 1,3.9 1,5v14c0,1.1 0.9,2 2,2h18c1.1,0 2,-0.9 2,-2V5c0,-1.1 -0.9,-2 -2,-2zM21,19H3V5h18v14zM10,16l6,-4 -6,-4v8z" />
+          </vector>
+          LITETUBE_EOF
+          mkdir -p "app/src/main/res/drawable"
+          cat << 'LITETUBE_EOF' > "app/src/main/res/drawable/ic_lt_refresh.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M17.65,6.35C16.2,4.9 14.21,4 12,4c-4.42,0 -7.99,3.58 -7.99,8s3.57,8 7.99,8c3.73,0 6.84,-2.55 7.73,-6h-2.08c-0.82,2.33 -3.04,4 -5.65,4 -3.31,0 -6,-2.69 -6,-6s2.69,-6 6,-6c1.66,0 3.14,0.69 4.22,1.78L13,11h7V4l-2.35,2.35z" />
+          </vector>
+          LITETUBE_EOF
+          mkdir -p "app/src/main/res/drawable"
+          cat << 'LITETUBE_EOF' > "app/src/main/res/drawable/ic_lt_settings.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94 0,-0.32 -0.02,-0.64 -0.07,-0.94l2.03,-1.58c0.18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48l2.03,1.58C4.84,11.36 4.8,11.69 4.8,12s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61l-2.01,-1.58zM12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6 3.6,1.62 3.6,3.6 -1.62,3.6 -3.6,3.6z" />
+          </vector>
+          LITETUBE_EOF
+          mkdir -p "app/src/main/res/drawable"
+          cat << 'LITETUBE_EOF' > "app/src/main/res/drawable/ic_lt_speed.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M20.38,8.57l-1.23,1.85a8,8 0,0 1,-0.22 7.58H5.07A8,8 0,0 1,15.58 6.85l1.85,-1.23A10,10 0,0 0,3.35 19a2,2 0,0 0,1.72 1h13.85a2,2 0,0 0,1.74 -1,10 10,0 0,0 -0.27,-10.44zM10.59,15.41a2,2 0,0 0,2.83 0l5.66,-8.49 -8.49,5.66a2,2 0,0 0,0 2.83z" />
+          </vector>
+          LITETUBE_EOF
+          mkdir -p "app/src/main/res/drawable"
+          cat << 'LITETUBE_EOF' > "app/src/main/res/drawable/ic_lt_sponsorblock.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M12,1L3,5v6c0,5.55 3.84,10.74 9,12 5.16,-1.26 9,-6.45 9,-12V5l-9,-4zM10,17l-4,-4 1.41,-1.41L10,14.17l6.59,-6.59L18,9l-8,8z" />
+          </vector>
+          LITETUBE_EOF
+          mkdir -p "app/src/main/res/drawable"
+          cat << 'LITETUBE_EOF' > "app/src/main/res/drawable/ic_lt_subtitles.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M20,4H4C2.9,4 2,4.9 2,6v12c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V6c0,-1.1 -0.9,-2 -2,-2zM20,18H4V6h16v12zM6,10h2v2H6v-2zM6,14h8v2H6v-2zM16,14h2v2h-2v-2zM10,10h8v2h-8v-2z" />
+          </vector>
+          LITETUBE_EOF
+          mkdir -p "app/src/main/res/drawable"
+          cat << 'LITETUBE_EOF' > "app/src/main/res/drawable/ic_lt_ui.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M12,3c-4.97,0 -9,4.03 -9,9s4.03,9 9,9c0.83,0 1.5,-0.67 1.5,-1.5 0,-0.39 -0.15,-0.74 -0.39,-1.01 -0.23,-0.26 -0.38,-0.61 -0.38,-0.99 0,-0.83 0.67,-1.5 1.5,-1.5H16c2.76,0 5,-2.24 5,-5 0,-4.42 -4.03,-8 -9,-8zM6.5,12c-0.83,0 -1.5,-0.67 -1.5,-1.5S5.67,9 6.5,9 8,9.67 8,10.5 7.33,12 6.5,12zM9.5,8C8.67,8 8,7.33 8,6.5S8.67,5 9.5,5s1.5,0.67 1.5,1.5S10.33,8 9.5,8zM14.5,8c-0.83,0 -1.5,-0.67 -1.5,-1.5S13.67,5 14.5,5s1.5,0.67 1.5,1.5S15.33,8 14.5,8zM17.5,12c-0.83,0 -1.5,-0.67 -1.5,-1.5S16.67,9 17.5,9s1.5,0.67 1.5,1.5 -0.67,1.5 -1.5,1.5z" />
+          </vector>
+          LITETUBE_EOF
+          mkdir -p "app/src/main/res/drawable"
+          cat << 'LITETUBE_EOF' > "app/src/main/res/drawable/ic_lt_update.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M19,9h-4V3H9v6H5l7,7 7,-7zM5,18v2h14v-2H5z" />
+          </vector>
+          LITETUBE_EOF
           mkdir -p "app/src/main/assets"
           cat << 'LITETUBE_EOF' > "app/src/main/assets/tvtube.js"
           (function () {
             "use strict";
-            if (window.__LT_V18__) return;
-            window.__LT_V18__ = true;
+            if (window.__LT_V19__) return;
+            window.__LT_V19__ = true;
 
             try {
               Object.defineProperty(navigator, "webdriver", { get: function () { return undefined; } });
             } catch (_) {}
 
             var DEFAULT_CFG = {
-              adBlock: true,
-              adMasthead: true,
-              adFeed: true,
-              sponsorBlock: true,
-              sbSponsor: true,
-              sbIntro: true,
-              sbOutro: true,
-              sbSelfPromo: true,
-              sbInteraction: true,
-              sbPreview: false,
-              sbMusicOfftopic: false,
-              sbFiller: false,
-              deArrow: false,
-              hideShorts: true,
-              hideLive: false,
-              hideWatched: false,
-              hideEndCards: true,
-              hdThumbnails: true,
-              reduceAnimations: false,
-              toastNotify: true,
-              autoCheckUpdates: true,
-              defaultQuality: "auto",
-              playbackSpeed: 1.0,
-              autoLoop: false,
-              subtitleLang: "off",
-              subtitleSize: "normal"
+              adBlock: true, adMasthead: true, adFeed: true,
+              sponsorBlock: true, sbSponsor: true, sbIntro: true, sbOutro: true,
+              sbSelfPromo: true, sbInteraction: true, sbPreview: false,
+              sbMusicOfftopic: false, sbFiller: false,
+              deArrow: false, hideShorts: true, hideEndCards: true,
+              hdThumbnails: true, reduceAnimations: false, toastNotify: true,
+              autoCheckUpdates: true, defaultQuality: "auto", playbackSpeed: 1.0,
+              autoLoop: false, subtitleLang: "off", subtitleSize: "normal"
             };
 
             function bridge() { return window.LiteTubeBridge || null; }
-
             var origParse = JSON.parse;
+
             function loadCfg() {
               try {
                 var b = bridge();
-                if (b && b.getConfigJson) {
-                  return Object.assign({}, DEFAULT_CFG, origParse(b.getConfigJson()));
-                }
+                if (b && b.getConfigJson) return Object.assign({}, DEFAULT_CFG, origParse(b.getConfigJson()));
               } catch (_) {}
               return Object.assign({}, DEFAULT_CFG);
             }
@@ -346,7 +499,6 @@ jobs:
               } catch (_) {}
             };
 
-            // ---------------- Single-pass JSON Patch (Reklam, Masthead, Shorts, HD Thumb, Tekil Ayar Öğesi) ----------------
             var AD_KEYS = {
               adPlacements: 1, playerAds: 1, adSlots: 1, adBreakHeartbeatParams: 1,
               tvMastheadRenderer: 1, masthead: 1, adSlotRenderer: 1,
@@ -368,7 +520,6 @@ jobs:
 
             function upgradeThumbUrl(url) {
               if (typeof url !== "string" || url.indexOf("ytimg.com/vi") === -1) return url;
-              // maxresdefault.jpg -> 1280x720 gercek 16:9 HD kapak (black bars yok!)
               if (url.indexOf("/hqdefault.jpg") !== -1 || url.indexOf("/mqdefault.jpg") !== -1 || url.indexOf("/sddefault.jpg") !== -1 || url.indexOf("/default.jpg") !== -1) {
                 return url.replace(/\/(hqdefault|mqdefault|sddefault|default)\.jpg(\?.*)?$/, "/maxresdefault.jpg");
               }
@@ -380,7 +531,7 @@ jobs:
                 __ltInjected: true,
                 settingActionRenderer: {
                   title: { runs: [{ text: "LiteTube Ayarları" }] },
-                  summary: { runs: [{ text: "Reklam engelleme, SponsorBlock, DeArrow, kalite ve hız ayarları" }] },
+                  summary: { runs: [{ text: "Reklam engelleme, SponsorBlock, DeArrow, kalite ve hız" }] },
                   actionEndpoint: {
                     commandMetadata: {
                       webCommandMetadata: { url: "#litetube-settings", webPageType: "WEB_PAGE_TYPE_UNKNOWN" }
@@ -393,7 +544,6 @@ jobs:
             var _ltAddedInPass = false;
             function deepPatch(node, depth) {
               if (!node || typeof node !== "object" || depth > 14) return node;
-
               if (Array.isArray(node)) {
                 var w = 0;
                 for (var i = 0; i < node.length; i++) {
@@ -406,8 +556,6 @@ jobs:
                 node.length = w;
                 return node;
               }
-
-              // Ayarlar listesinde YALNIZCA EN ÜSTTE TEK BİR KEZ ekle!
               if (!_ltAddedInPass && node.settingCategoryCollectionRenderer && Array.isArray(node.settingCategoryCollectionRenderer.items)) {
                 var sItems = node.settingCategoryCollectionRenderer.items;
                 if (!sItems.some(function (x) { return x && x.__ltInjected; })) {
@@ -415,14 +563,11 @@ jobs:
                   _ltAddedInPass = true;
                 }
               }
-
               var keys = Object.keys(node);
               for (var k = 0; k < keys.length; k++) {
                 var key = keys[k];
                 if (cfg.adBlock && AD_KEYS[key]) {
-                  if ((key === "tvMastheadRenderer" || key === "masthead") && !cfg.adMasthead) {
-                    // keep
-                  } else {
+                  if (!((key === "tvMastheadRenderer" || key === "masthead") && !cfg.adMasthead)) {
                     delete node[key];
                     continue;
                   }
@@ -430,9 +575,7 @@ jobs:
                 if (cfg.hdThumbnails && key === "thumbnails" && Array.isArray(node[key])) {
                   var th = node[key];
                   for (var t = 0; t < th.length; t++) {
-                    if (th[t] && typeof th[t].url === "string") {
-                      th[t].url = upgradeThumbUrl(th[t].url);
-                    }
+                    if (th[t] && typeof th[t].url === "string") th[t].url = upgradeThumbUrl(th[t].url);
                   }
                   continue;
                 }
@@ -462,47 +605,71 @@ jobs:
               };
             } catch (_) {}
 
-            // ---------------- Bulletproof "LiteTube Ayarları" Click & OK Trigger ----------------
+            // ---------------- Bulletproof Settings Trigger (Left List AND Right Pane Button!) ----------------
             function openNativeDrawer() {
               var b = bridge();
-              if (b && b.openDrawerFromJs) {
-                try { b.openDrawerFromJs(); } catch (_) {}
-              }
+              if (b && b.openDrawerFromJs) { try { b.openDrawerFromJs(); } catch (_) {} }
             }
 
-            function hasExactLiteTubeLabel(el) {
-              if (!el) return false;
-              var cur = el;
-              for (var d = 0; d < 7 && cur; d++) {
-                var txt = (cur.textContent || "").replace(/\s+/g, " ").trim();
-                if (txt === "LiteTube Ayarları") return true;
+            function normText(s) {
+              return (s || "").replace(/\s+/g, " ").trim().toLowerCase();
+            }
+
+            function elementMatchesLiteTube(el) {
+              if (!el || !el.getBoundingClientRect) return false;
+              var label = normText(el.getAttribute && el.getAttribute("aria-label"));
+              if (label === "litetube ayarları" || label.indexOf("litetube") === 0) return true;
+              var own = normText(el.innerText || el.textContent);
+              if (own === "litetube ayarları") return true;
+              // Sağ paneldeki buton bazen "litetube ayarları" metnini alt elementte taşır
+              if (own.length > 0 && own.length <= 40 && own.indexOf("litetube") !== -1) return true;
+              return false;
+            }
+
+            function checkAnyLiteTubeFocused() {
+              // 1) Şu anki aktif element veya yakın ebeveynleri
+              var cur = document.activeElement;
+              for (var d = 0; d < 6 && cur; d++) {
+                if (elementMatchesLiteTube(cur)) return true;
                 cur = cur.parentElement;
+              }
+              // 2) YouTube TV'nin sanal odak sınıfları (sağ önizleme panelindeki beyaz buton dahil!)
+              var sel = "[focused], .focused, [aria-selected='true'], .ytlr-button-renderer--focused, button:focus, [role='button']:focus";
+              var nodes = document.querySelectorAll(sel);
+              for (var i = 0; i < nodes.length; i++) {
+                if (elementMatchesLiteTube(nodes[i])) return true;
+              }
+              // 3) Eğer sağ önizleme panelinde "Reklam engelleme, SponsorBlock" başlığı görünüyorsa VE
+              //    odak ekranın sağ yarısındaysa (sağdaki beyaz buton seçiliyse) kesin aç!
+              var bodyTxt = (document.body && document.body.innerText) || "";
+              if (bodyTxt.indexOf("SponsorBlock, DeArrow") !== -1) {
+                var act = document.activeElement;
+                if (act && act.getBoundingClientRect) {
+                  var r = act.getBoundingClientRect();
+                  if (r.left > (window.innerWidth || 1280) * 0.35 && r.width > 40) return true;
+                }
               }
               return false;
             }
 
-            // Kotlin KEYCODE_DPAD_CENTER / ENTER bastığında anında kontrol etmek için dışa açık fonksiyon
             window.__ltCheckOkTrigger = function () {
-              if (hasExactLiteTubeLabel(document.activeElement)) {
+              if (checkAnyLiteTubeFocused()) {
                 openNativeDrawer();
                 return true;
-              }
-              // YouTube TV virtual focus class fallback
-              var fList = document.querySelectorAll("[focused], .focused, [aria-selected='true'], .ytlr-button-renderer--focused");
-              for (var i = 0; i < fList.length; i++) {
-                if (hasExactLiteTubeLabel(fList[i])) {
-                  openNativeDrawer();
-                  return true;
-                }
               }
               return false;
             };
 
             document.addEventListener("click", function (e) {
-              if (hasExactLiteTubeLabel(e.target)) {
-                e.preventDefault();
-                e.stopPropagation();
-                openNativeDrawer();
+              var cur = e.target;
+              for (var d = 0; d < 6 && cur; d++) {
+                if (elementMatchesLiteTube(cur)) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  openNativeDrawer();
+                  return;
+                }
+                cur = cur.parentElement;
               }
             }, true);
 
@@ -523,19 +690,15 @@ jobs:
             }
             window.addEventListener("hashchange", checkHash);
 
-            // ---------------- HD Kapak Resmi Yükseltme (<img> + CSS background-image + güvenli fallback) ----------------
+            // ---------------- HD Thumbnails ----------------
             function attachFallback(img, origUrl) {
               if (img.__ltFbBound) return;
               img.__ltFbBound = true;
               img.addEventListener("error", function () {
                 var s = img.src || "";
-                if (s.indexOf("maxresdefault.jpg") !== -1) {
-                  img.src = s.replace("maxresdefault.jpg", "sddefault.jpg");
-                } else if (s.indexOf("sddefault.jpg") !== -1) {
-                  img.src = s.replace("sddefault.jpg", "hqdefault.jpg");
-                } else if (origUrl && img.src !== origUrl) {
-                  img.src = origUrl;
-                }
+                if (s.indexOf("maxresdefault.jpg") !== -1) img.src = s.replace("maxresdefault.jpg", "sddefault.jpg");
+                else if (s.indexOf("sddefault.jpg") !== -1) img.src = s.replace("sddefault.jpg", "hqdefault.jpg");
+                else if (origUrl && img.src !== origUrl) img.src = origUrl;
               });
             }
 
@@ -546,10 +709,7 @@ jobs:
                 var img = imgs[i];
                 var src = img.src || "";
                 var up = upgradeThumbUrl(src);
-                if (up !== src) {
-                  attachFallback(img, src);
-                  img.src = up;
-                }
+                if (up !== src) { attachFallback(img, src); img.src = up; }
               }
               var bgs = document.querySelectorAll("[style*='ytimg.com/vi']");
               for (var j = 0; j < bgs.length; j++) {
@@ -570,9 +730,9 @@ jobs:
                 toastEl = document.createElement("div");
                 toastEl.style.cssText =
                   "position:fixed;bottom:34px;left:50%;transform:translateX(-50%);" +
-                  "background:rgba(16,16,22,0.92);color:#fff;border:1px solid rgba(255,255,255,0.2);" +
-                  "padding:9px 20px;border-radius:999px;font:500 16px Roboto,Arial,sans-serif;" +
-                  "z-index:2147483647;pointer-events:none;opacity:0;transition:opacity .18s;";
+                  "background:#212121;color:#fff;border:1px solid rgba(255,255,255,0.16);" +
+                  "padding:10px 22px;border-radius:999px;font:500 16px Roboto,Arial,sans-serif;" +
+                  "z-index:2147483647;pointer-events:none;opacity:0;transition:opacity .16s;";
                 document.body.appendChild(toastEl);
               }
               toastEl.textContent = msg;
@@ -581,7 +741,6 @@ jobs:
               toastTimer = setTimeout(function () { if (toastEl) toastEl.style.opacity = "0"; }, 1800);
             }
 
-            // ---------------- CSS (Gölgeliklere & gradient'lere DOKUNMAZ!) ----------------
             function applyStyles() {
               var st = document.getElementById("lt-style");
               if (!st) {
@@ -590,9 +749,7 @@ jobs:
                 (document.head || document.documentElement).appendChild(st);
               }
               var rules = ["html,body{background-color:#000;}"];
-              if (cfg.adBlock) {
-                rules.push("ytlr-ad-slot-renderer,ytlr-promoted-sparkles-web-renderer,ytlr-tv-masthead-renderer,.ytp-ad-overlay-container,.ytp-ad-message-container{display:none!important;}");
-              }
+              if (cfg.adBlock) rules.push("ytlr-ad-slot-renderer,ytlr-promoted-sparkles-web-renderer,ytlr-tv-masthead-renderer,.ytp-ad-overlay-container,.ytp-ad-message-container{display:none!important;}");
               if (cfg.hideShorts) rules.push("ytlr-reel-shelf-renderer{display:none!important;}");
               if (cfg.hideEndCards) rules.push(".ytp-ce-element,.ytlr-endscreen-renderer{display:none!important;}");
               if (cfg.reduceAnimations) rules.push("ytlr-tile-renderer{transition-duration:0.06s!important;}");
@@ -602,7 +759,6 @@ jobs:
               st.textContent = rules.join("\n");
             }
 
-            // ---------------- Video Reklam Atlama ----------------
             var adWasMuted = null;
             var lastSkip = 0;
             function handleAds() {
@@ -610,12 +766,7 @@ jobs:
               var now = Date.now();
               if (now - lastSkip > 1000) {
                 var btn = document.querySelector(".ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button");
-                if (btn && btn.offsetParent !== null) {
-                  btn.click();
-                  lastSkip = now;
-                  showToast("Reklam atlandı");
-                  return;
-                }
+                if (btn && btn.offsetParent !== null) { btn.click(); lastSkip = now; showToast("Reklam atlandı"); return; }
               }
               var p = document.querySelector(".html5-video-player");
               var v = document.querySelector("video");
@@ -625,13 +776,11 @@ jobs:
                 if (!v.muted) v.muted = true;
                 if (v.playbackRate < 8) v.playbackRate = 8;
               } else if (adWasMuted !== null) {
-                v.muted = adWasMuted;
-                adWasMuted = null;
+                v.muted = adWasMuted; adWasMuted = null;
                 v.playbackRate = cfg.playbackSpeed > 0 ? cfg.playbackSpeed : 1.0;
               }
             }
 
-            // ---------------- Oynatıcı ----------------
             var lastQualVid = null;
             function getVid() {
               var m = location.href.match(/[?&]v=([a-zA-Z0-9_-]{11})/) || location.href.match(/\/watch\/([a-zA-Z0-9_-]{11})/);
@@ -655,13 +804,8 @@ jobs:
               try {
                 var p = document.querySelector(".html5-video-player");
                 if (p) {
-                  if (typeof p.setPlaybackQualityRange === "function") {
-                    p.setPlaybackQualityRange(cfg.defaultQuality, cfg.defaultQuality);
-                    lastQualVid = vid;
-                  } else if (typeof p.setPlaybackQuality === "function") {
-                    p.setPlaybackQuality(cfg.defaultQuality);
-                    lastQualVid = vid;
-                  }
+                  if (typeof p.setPlaybackQualityRange === "function") { p.setPlaybackQualityRange(cfg.defaultQuality, cfg.defaultQuality); lastQualVid = vid; }
+                  else if (typeof p.setPlaybackQuality === "function") { p.setPlaybackQuality(cfg.defaultQuality); lastQualVid = vid; }
                 }
               } catch (_) {}
             }
@@ -670,21 +814,13 @@ jobs:
               try {
                 var p = document.querySelector(".html5-video-player");
                 if (!p) return;
-                if (cfg.subtitleLang === "off") {
-                  if (typeof p.unloadModule === "function") p.unloadModule("captions");
-                  return;
-                }
+                if (cfg.subtitleLang === "off") { if (typeof p.unloadModule === "function") p.unloadModule("captions"); return; }
                 if (typeof p.loadModule === "function") p.loadModule("captions");
-                if (cfg.subtitleLang !== "auto" && typeof p.setOption === "function") {
-                  p.setOption("captions", "track", { languageCode: cfg.subtitleLang });
-                }
+                if (cfg.subtitleLang !== "auto" && typeof p.setOption === "function") p.setOption("captions", "track", { languageCode: cfg.subtitleLang });
               } catch (_) {}
             }
 
-            // ---------------- SponsorBlock & DeArrow ----------------
-            var lastVid = null;
-            var sbSegs = [];
-            var lastSb = 0;
+            var lastVid = null; var sbSegs = []; var lastSb = 0;
             var SB_LBL = {
               sponsor: "Sponsor atlandı", intro: "Giriş atlandı", outro: "Çıkış atlandı",
               selfpromo: "Tanıtım atlandı", interaction: "Abone hatırlatması atlandı",
@@ -693,28 +829,19 @@ jobs:
 
             function sbCats() {
               var c = [];
-              if (cfg.sbSponsor) c.push("sponsor");
-              if (cfg.sbIntro) c.push("intro");
-              if (cfg.sbOutro) c.push("outro");
-              if (cfg.sbSelfPromo) c.push("selfpromo");
-              if (cfg.sbInteraction) c.push("interaction");
-              if (cfg.sbPreview) c.push("preview");
-              if (cfg.sbMusicOfftopic) c.push("music_offtopic");
-              if (cfg.sbFiller) c.push("filler");
+              if (cfg.sbSponsor) c.push("sponsor"); if (cfg.sbIntro) c.push("intro");
+              if (cfg.sbOutro) c.push("outro"); if (cfg.sbSelfPromo) c.push("selfpromo");
+              if (cfg.sbInteraction) c.push("interaction"); if (cfg.sbPreview) c.push("preview");
+              if (cfg.sbMusicOfftopic) c.push("music_offtopic"); if (cfg.sbFiller) c.push("filler");
               return c;
             }
 
             async function loadSB(vid) {
-              sbSegs = [];
-              if (!cfg.sponsorBlock || !vid) return;
-              var cats = sbCats();
-              if (!cats.length) return;
+              sbSegs = []; if (!cfg.sponsorBlock || !vid) return;
+              var cats = sbCats(); if (!cats.length) return;
               try {
                 var r = await fetch("https://sponsor.ajay.app/api/skipSegments?videoID=" + encodeURIComponent(vid) + "&categories=" + encodeURIComponent(JSON.stringify(cats)));
-                if (r.ok) {
-                  var d = await r.json();
-                  if (Array.isArray(d)) sbSegs = d;
-                }
+                if (r.ok) { var d = await r.json(); if (Array.isArray(d)) sbSegs = d; }
               } catch (_) {}
             }
 
@@ -722,16 +849,13 @@ jobs:
               if (!cfg.sponsorBlock || !sbSegs.length) return;
               var v = document.querySelector("video");
               if (!v || v.paused || !isFinite(v.duration)) return;
-              var now = Date.now();
-              if (now - lastSb < 1500) return;
+              var now = Date.now(); if (now - lastSb < 1500) return;
               var t = v.currentTime;
               for (var i = 0; i < sbSegs.length; i++) {
                 var s = sbSegs[i];
                 if (t >= s.segment[0] && t < s.segment[1] - 0.5) {
                   v.currentTime = Math.min(s.segment[1], v.duration - 0.1);
-                  lastSb = now;
-                  showToast(SB_LBL[s.category] || "Bölüm atlandı");
-                  break;
+                  lastSb = now; showToast(SB_LBL[s.category] || "Bölüm atlandı"); break;
                 }
               }
             }
@@ -757,22 +881,12 @@ jobs:
               } catch (_) {}
             };
 
-            applyStyles();
-            checkHash();
+            applyStyles(); checkHash();
             setInterval(function () {
-              handleAds();
-              applyVideoSettings(false);
-              upgradeDomThumbs();
+              handleAds(); applyVideoSettings(false); upgradeDomThumbs();
               var vid = getVid();
-              if (vid && vid !== lastVid) {
-                lastVid = vid;
-                lastQualVid = null;
-                loadSB(vid);
-                loadDeArrow(vid);
-                applySubtitles();
-              }
-              applyQuality(false);
-              checkSB();
+              if (vid && vid !== lastVid) { lastVid = vid; lastQualVid = null; loadSB(vid); loadDeArrow(vid); applySubtitles(); }
+              applyQuality(false); checkSB();
             }, 1100);
           })();
           LITETUBE_EOF
@@ -781,11 +895,10 @@ jobs:
           package com.litetubetv
 
           import android.annotation.SuppressLint
-          import android.app.AlertDialog
-          import android.app.ProgressDialog
           import android.content.Context
           import android.content.Intent
           import android.content.SharedPreferences
+          import android.content.res.ColorStateList
           import android.graphics.Color
           import android.graphics.Typeface
           import android.graphics.drawable.GradientDrawable
@@ -810,7 +923,9 @@ jobs:
           import android.webkit.WebView
           import android.webkit.WebViewClient
           import android.widget.FrameLayout
+          import android.widget.ImageView
           import android.widget.LinearLayout
+          import android.widget.ProgressBar
           import android.widget.ScrollView
           import android.widget.TextView
           import android.widget.Toast
@@ -835,11 +950,15 @@ jobs:
               private lateinit var dimmerView: View
               private lateinit var clockView: TextView
 
+              // Pure YouTube TV Material Dark Right Drawer
               private lateinit var drawerOverlay: FrameLayout
               private lateinit var drawerTitle: TextView
-              private lateinit var drawerSub: TextView
               private lateinit var drawerList: LinearLayout
               private lateinit var drawerScroll: ScrollView
+
+              // Pure YouTube TV Material Dark Update Modal
+              private lateinit var modalOverlay: FrameLayout
+              private lateinit var modalCard: LinearLayout
 
               private lateinit var prefs: SharedPreferences
               private var customView: View? = null
@@ -854,6 +973,7 @@ jobs:
               private val focusStack = ArrayDeque<Int>()
               private var currentFocusIdx = 0
               private var drawerVisible = false
+              private var modalVisible = false
 
               companion object {
                   private const val PREFS_NAME = "litetube_prefs"
@@ -898,8 +1018,7 @@ jobs:
 
                   dimmerView = View(this).apply {
                       setBackgroundColor(Color.BLACK)
-                      isClickable = false
-                      isFocusable = false
+                      isClickable = false; isFocusable = false
                   }
                   rootLayout.addView(dimmerView, FrameLayout.LayoutParams(-1, -1))
 
@@ -907,12 +1026,12 @@ jobs:
                       setTextColor(Color.argb(215, 255, 255, 255))
                       textSize = 15f
                       setPadding(22, 14, 22, 14)
-                      isFocusable = false
-                      isClickable = false
+                      isFocusable = false; isClickable = false
                   }
                   rootLayout.addView(clockView, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
 
-                  buildNativeDrawer()
+                  buildMaterialDrawer()
+                  buildMaterialModal()
                   setContentView(rootLayout)
                   applyVisualOverlays()
                   webView.requestFocus()
@@ -923,73 +1042,184 @@ jobs:
                   }
               }
 
-              // ---------------- Polished TizenTube-Style Right Drawer ----------------
               private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
-              private fun buildNativeDrawer() {
+              // ---------------- Pure YouTube TV Material Dark Drawer ----------------
+              private fun buildMaterialDrawer() {
                   drawerOverlay = FrameLayout(this).apply {
-                      setBackgroundColor(Color.argb(145, 0, 0, 0))
+                      setBackgroundColor(Color.parseColor("#99000000"))
                       visibility = View.GONE
                       isClickable = true
                       setOnClickListener { closeDrawer() }
                   }
 
-                  val panelBg = GradientDrawable().apply {
-                      setColor(Color.parseColor("#F51B1C29"))
-                      cornerRadius = dp(24).toFloat()
-                      setStroke(dp(1), Color.parseColor("#2AFFFFFF"))
-                  }
-
                   val panel = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
-                      background = panelBg
-                      setPadding(dp(22), dp(24), dp(22), dp(20))
+                      background = GradientDrawable().apply {
+                          setColor(Color.parseColor("#F5212121"))
+                          cornerRadius = dp(20).toFloat()
+                      }
+                      setPadding(dp(20), dp(22), dp(20), dp(18))
                       isClickable = true
-                      elevation = dp(16).toFloat()
                   }
 
                   drawerTitle = TextView(this).apply {
-                      textSize = 23f
+                      textSize = 21f
                       setTypeface(null, Typeface.BOLD)
-                      setTextColor(Color.WHITE)
-                      setPadding(dp(4), 0, 0, dp(2))
-                  }
-                  drawerSub = TextView(this).apply {
-                      textSize = 12.5f
-                      setTextColor(Color.parseColor("#B8FFFFFF"))
-                      setPadding(dp(4), 0, 0, dp(16))
+                      setTextColor(Color.parseColor("#F1F1F1"))
+                      setPadding(dp(6), 0, 0, dp(16))
                   }
 
                   drawerScroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false }
                   drawerList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
                   drawerScroll.addView(drawerList, FrameLayout.LayoutParams(-1, -2))
 
-                  val footerHint = TextView(this).apply {
-                      text = "OK: Seç / Değiştir   •   Geri: Üst Menü / Kapat"
-                      textSize = 11f
-                      setTextColor(Color.parseColor("#78FFFFFF"))
-                      gravity = Gravity.CENTER
-                      setPadding(0, dp(12), 0, 0)
-                  }
-
                   panel.addView(drawerTitle, LinearLayout.LayoutParams(-1, -2))
-                  panel.addView(drawerSub, LinearLayout.LayoutParams(-1, -2))
                   panel.addView(drawerScroll, LinearLayout.LayoutParams(-1, 0, 1f))
-                  panel.addView(footerHint, LinearLayout.LayoutParams(-1, -2))
 
-                  val lp = FrameLayout.LayoutParams(dp(385), -1, Gravity.END).apply {
-                      setMargins(dp(18), dp(18), dp(18), dp(18))
+                  val lp = FrameLayout.LayoutParams(dp(370), -1, Gravity.END).apply {
+                      setMargins(dp(20), dp(20), dp(20), dp(20))
                   }
                   drawerOverlay.addView(panel, lp)
                   rootLayout.addView(drawerOverlay, FrameLayout.LayoutParams(-1, -1))
               }
 
+              // ---------------- Pure YouTube TV Material Dark Modal (Update & Pickers) ----------------
+              private fun buildMaterialModal() {
+                  modalOverlay = FrameLayout(this).apply {
+                      setBackgroundColor(Color.parseColor("#B3000000"))
+                      visibility = View.GONE
+                      isClickable = true
+                  }
+                  modalCard = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      background = GradientDrawable().apply {
+                          setColor(Color.parseColor("#FF212121"))
+                          cornerRadius = dp(20).toFloat()
+                      }
+                      setPadding(dp(28), dp(26), dp(28), dp(24))
+                      isClickable = true
+                  }
+                  val lp = FrameLayout.LayoutParams(dp(460), -2, Gravity.CENTER)
+                  modalOverlay.addView(modalCard, lp)
+                  rootLayout.addView(modalOverlay, FrameLayout.LayoutParams(-1, -1))
+              }
+
+              private fun closeModal() {
+                  modalVisible = false
+                  modalOverlay.visibility = View.GONE
+                  modalCard.removeAllViews()
+                  if (drawerVisible) {
+                      drawerList.getChildAt(currentFocusIdx)?.requestFocus()
+                  } else {
+                      webView.requestFocus()
+                  }
+              }
+
+              private fun makeModalButton(text: String, primary: Boolean, onClick: () -> Unit): TextView {
+                  val normalBg = GradientDrawable().apply {
+                      setColor(if (primary) Color.parseColor("#38FFFFFF") else Color.parseColor("#1FFFFFFF"))
+                      cornerRadius = dp(24).toFloat()
+                  }
+                  val focusBg = GradientDrawable().apply {
+                      setColor(Color.parseColor("#FFF1F1F1"))
+                      cornerRadius = dp(24).toFloat()
+                  }
+                  return TextView(this).apply {
+                      this.text = text
+                      textSize = 15f
+                      setTypeface(null, Typeface.BOLD)
+                      setTextColor(Color.parseColor("#F1F1F1"))
+                      gravity = Gravity.CENTER
+                      background = normalBg
+                      setPadding(dp(24), dp(12), dp(24), dp(12))
+                      isFocusable = true
+                      isClickable = true
+                      setOnFocusChangeListener { v, focused ->
+                          v.background = if (focused) focusBg else normalBg
+                          setTextColor(if (focused) Color.parseColor("#0F0F0F") else Color.parseColor("#F1F1F1"))
+                      }
+                      setOnClickListener { onClick() }
+                  }
+              }
+
+              private fun showMaterialUpdateDialog(tag: String, localVer: String, onUpdate: () -> Unit) {
+                  modalCard.removeAllViews()
+                  modalVisible = true
+
+                  val headerRow = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                      setPadding(0, 0, 0, dp(14))
+                  }
+                  val icon = ImageView(this).apply {
+                      setImageResource(R.drawable.ic_lt_update)
+                      imageTintList = ColorStateList.valueOf(Color.parseColor("#F1F1F1"))
+                  }
+                  headerRow.addView(icon, LinearLayout.LayoutParams(dp(28), dp(28)).apply { rightMargin = dp(12) })
+                  headerRow.addView(TextView(this).apply {
+                      text = "Güncelleme Mevcut"
+                      textSize = 20f
+                      setTypeface(null, Typeface.BOLD)
+                      setTextColor(Color.parseColor("#F1F1F1"))
+                  })
+                  modalCard.addView(headerRow)
+
+                  modalCard.addView(TextView(this).apply {
+                      text = "Yeni sürüm: $tag\nGeçerli sürüm: v$localVer"
+                      textSize = 15f
+                      setTextColor(Color.parseColor("#CCCCCC"))
+                      setLineSpacing(dp(4).toFloat(), 1f)
+                      setPadding(0, 0, 0, dp(22))
+                  })
+
+                  val btnRow = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.END
+                  }
+                  val btnLater = makeModalButton("Sonra", false) { closeModal() }
+                  val btnNow = makeModalButton("Şimdi Güncelle", true) { onUpdate() }
+                  btnRow.addView(btnLater, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(12) })
+                  btnRow.addView(btnNow, LinearLayout.LayoutParams(-2, -2))
+                  modalCard.addView(btnRow)
+
+                  modalOverlay.visibility = View.VISIBLE
+                  btnNow.post { btnNow.requestFocus() }
+              }
+
+              private fun showMaterialProgressModal(titleText: String): Pair<ProgressBar, TextView> {
+                  modalCard.removeAllViews()
+                  modalVisible = true
+                  modalCard.addView(TextView(this).apply {
+                      text = titleText
+                      textSize = 18f
+                      setTypeface(null, Typeface.BOLD)
+                      setTextColor(Color.parseColor("#F1F1F1"))
+                      setPadding(0, 0, 0, dp(16))
+                  })
+                  val pb = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                      max = 100
+                      progress = 0
+                      progressTintList = ColorStateList.valueOf(Color.parseColor("#F1F1F1"))
+                      progressBackgroundTintList = ColorStateList.valueOf(Color.parseColor("#33FFFFFF"))
+                  }
+                  val pctTv = TextView(this).apply {
+                      text = "%0"
+                      textSize = 14f
+                      setTextColor(Color.parseColor("#AAAAAA"))
+                      setPadding(0, dp(10), 0, 0)
+                      gravity = Gravity.END
+                  }
+                  modalCard.addView(pb, LinearLayout.LayoutParams(-1, dp(8)))
+                  modalCard.addView(pctTv, LinearLayout.LayoutParams(-1, -2))
+                  modalOverlay.visibility = View.VISIBLE
+                  return pb to pctTv
+              }
+
               private fun openDrawer() {
                   if (drawerVisible) return
-                  menuStack.clear()
-                  focusStack.clear()
-                  menuStack.addLast("main")
-                  currentFocusIdx = 0
+                  menuStack.clear(); focusStack.clear()
+                  menuStack.addLast("main"); currentFocusIdx = 0
                   drawerVisible = true
                   drawerOverlay.visibility = View.VISIBLE
                   renderMenu("main", 0)
@@ -1010,8 +1240,8 @@ jobs:
               private fun drawerBack() {
                   if (menuStack.size > 1) {
                       menuStack.removeLast()
-                      val prevIdx = if (focusStack.isNotEmpty()) focusStack.removeLast() else 0
-                      renderMenu(menuStack.last(), prevIdx)
+                      val prev = if (focusStack.isNotEmpty()) focusStack.removeLast() else 0
+                      renderMenu(menuStack.last(), prev)
                   } else {
                       closeDrawer()
                   }
@@ -1019,7 +1249,7 @@ jobs:
 
               private fun addRow(
                   index: Int,
-                  badge: String,
+                  iconRes: Int,
                   label: String,
                   desc: String? = null,
                   toggleVal: Boolean? = null,
@@ -1028,148 +1258,134 @@ jobs:
                   onClick: () -> Unit
               ) {
                   val bgNormal = GradientDrawable().apply {
-                      setColor(Color.parseColor("#24FFFFFF"))
-                      cornerRadius = dp(15).toFloat()
+                      setColor(Color.parseColor("#1FFFFFFF"))
+                      cornerRadius = dp(12).toFloat()
                   }
                   val bgFocus = GradientDrawable().apply {
-                      setColor(Color.parseColor("#F7F7FA"))
-                      cornerRadius = dp(15).toFloat()
+                      setColor(Color.parseColor("#FFF1F1F1"))
+                      cornerRadius = dp(12).toFloat()
                   }
 
                   val row = LinearLayout(this).apply {
                       orientation = LinearLayout.HORIZONTAL
                       gravity = Gravity.CENTER_VERTICAL
                       background = bgNormal
-                      setPadding(dp(14), dp(12), dp(16), dp(12))
-                      isFocusable = true
-                      isClickable = true
+                      setPadding(dp(14), dp(12), dp(14), dp(12))
+                      isFocusable = true; isClickable = true
                   }
 
-                  // Left circular crisp badge icon
-                  val badgeBgNormal = GradientDrawable().apply {
-                      setColor(Color.parseColor("#22FFFFFF"))
-                      shape = GradientDrawable.OVAL
+                  val iv = ImageView(this).apply {
+                      setImageResource(iconRes)
+                      imageTintList = ColorStateList.valueOf(Color.parseColor("#F1F1F1"))
                   }
-                  val badgeBgFocus = GradientDrawable().apply {
-                      setColor(Color.parseColor("#18000000"))
-                      shape = GradientDrawable.OVAL
-                  }
-                  val tvBadge = TextView(this).apply {
-                      text = badge
-                      textSize = 14f
-                      gravity = Gravity.CENTER
-                      background = badgeBgNormal
-                      setTextColor(Color.WHITE)
-                  }
-                  row.addView(tvBadge, LinearLayout.LayoutParams(dp(34), dp(34)).apply { rightMargin = dp(12) })
+                  row.addView(iv, LinearLayout.LayoutParams(dp(22), dp(22)).apply { rightMargin = dp(14) })
 
-                  val textCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                  val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
                   val tvLabel = TextView(this).apply {
-                      text = label
-                      textSize = 15f
-                      setTypeface(null, Typeface.BOLD)
-                      setTextColor(Color.WHITE)
+                      text = label; textSize = 15f; setTypeface(null, Typeface.BOLD)
+                      setTextColor(Color.parseColor("#F1F1F1"))
                   }
-                  textCol.addView(tvLabel)
+                  col.addView(tvLabel)
 
                   val tvDesc = if (!desc.isNullOrEmpty()) {
                       TextView(this).apply {
-                          text = desc
-                          textSize = 11.5f
-                          setTextColor(Color.parseColor("#B5FFFFFF"))
-                      }.also { textCol.addView(it) }
+                          text = desc; textSize = 12f
+                          setTextColor(Color.parseColor("#AAAAAA"))
+                      }.also { col.addView(it) }
                   } else null
-                  row.addView(textCol, LinearLayout.LayoutParams(0, -2, 1f))
+                  row.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
 
-                  // Right control: sleek checkbox / radio dot / chevron
                   val endView: View = when {
-                      toggleVal != null -> {
-                          val cb = TextView(this).apply {
-                              text = if (toggleVal) "✓" else ""
-                              textSize = 13f
-                              setTypeface(null, Typeface.BOLD)
-                              gravity = Gravity.CENTER
+                      toggleVal != null -> ImageView(this).apply {
+                          if (toggleVal) {
+                              setImageResource(R.drawable.ic_lt_check)
+                              imageTintList = ColorStateList.valueOf(Color.parseColor("#212121"))
                               background = GradientDrawable().apply {
-                                  cornerRadius = dp(6).toFloat()
-                                  if (toggleVal) {
-                                      setColor(Color.WHITE)
-                                  } else {
-                                      setColor(Color.TRANSPARENT)
-                                      setStroke(dp(2), Color.parseColor("#CCFFFFFF"))
-                                  }
+                                  setColor(Color.parseColor("#F1F1F1"))
+                                  cornerRadius = dp(5).toFloat()
                               }
-                              setTextColor(Color.parseColor("#1B1C29"))
-                          }
-                          cb
-                      }
-                      radioSelected != null -> {
-                          TextView(this).apply {
-                              text = if (radioSelected) "●" else "○"
-                              textSize = 17f
-                              gravity = Gravity.CENTER
-                              setTextColor(if (radioSelected) Color.WHITE else Color.parseColor("#88FFFFFF"))
+                              setPadding(dp(3), dp(3), dp(3), dp(3))
+                          } else {
+                              background = GradientDrawable().apply {
+                                  setColor(Color.TRANSPARENT)
+                                  cornerRadius = dp(5).toFloat()
+                                  setStroke(dp(2), Color.parseColor("#AAAAAA"))
+                              }
                           }
                       }
-                      endChevron -> {
-                          TextView(this).apply {
-                              text = "›"
-                              textSize = 22f
-                              gravity = Gravity.CENTER
-                              setTextColor(Color.parseColor("#C8FFFFFF"))
+                      radioSelected != null -> FrameLayout(this).apply {
+                          background = GradientDrawable().apply {
+                              shape = GradientDrawable.OVAL
+                              setStroke(dp(2), Color.parseColor(if (radioSelected) "#F1F1F1" else "#888888"))
                           }
+                          if (radioSelected) {
+                              addView(View(this@MainActivity).apply {
+                                  background = GradientDrawable().apply {
+                                      shape = GradientDrawable.OVAL
+                                      setColor(Color.parseColor("#F1F1F1"))
+                                  }
+                              }, FrameLayout.LayoutParams(dp(10), dp(10), Gravity.CENTER))
+                          }
+                      }
+                      endChevron -> ImageView(this).apply {
+                          setImageResource(R.drawable.ic_lt_chevron)
+                          imageTintList = ColorStateList.valueOf(Color.parseColor("#AAAAAA"))
                       }
                       else -> View(this)
                   }
-                  val endSize = if (toggleVal != null) dp(24) else dp(24)
-                  row.addView(endView, LinearLayout.LayoutParams(endSize, endSize).apply { leftMargin = dp(8) })
+                  val endSz = if (radioSelected != null) dp(20) else dp(22)
+                  row.addView(endView, LinearLayout.LayoutParams(endSz, endSz).apply { leftMargin = dp(8) })
 
                   row.setOnFocusChangeListener { v, focused ->
                       if (focused) {
                           currentFocusIdx = index
                           v.background = bgFocus
-                          tvBadge.background = badgeBgFocus
-                          tvBadge.setTextColor(Color.parseColor("#111118"))
-                          tvLabel.setTextColor(Color.parseColor("#111118"))
-                          tvDesc?.setTextColor(Color.parseColor("#4A4A5A"))
-                          if (endView is TextView) {
-                              if (toggleVal != null) {
-                                  endView.background = GradientDrawable().apply {
-                                      cornerRadius = dp(6).toFloat()
-                                      if (toggleVal) setColor(Color.parseColor("#1B1C29"))
-                                      else { setColor(Color.TRANSPARENT); setStroke(dp(2), Color.parseColor("#1B1C29")) }
+                          iv.imageTintList = ColorStateList.valueOf(Color.parseColor("#0F0F0F"))
+                          tvLabel.setTextColor(Color.parseColor("#0F0F0F"))
+                          tvDesc?.setTextColor(Color.parseColor("#555555"))
+                          when {
+                              toggleVal != null && endView is ImageView -> {
+                                  if (toggleVal) {
+                                      endView.imageTintList = ColorStateList.valueOf(Color.WHITE)
+                                      endView.background = GradientDrawable().apply { setColor(Color.parseColor("#0F0F0F")); cornerRadius = dp(5).toFloat() }
+                                  } else {
+                                      endView.background = GradientDrawable().apply { setColor(Color.TRANSPARENT); cornerRadius = dp(5).toFloat(); setStroke(dp(2), Color.parseColor("#0F0F0F")) }
                                   }
-                                  endView.setTextColor(Color.WHITE)
-                              } else {
-                                  endView.setTextColor(Color.parseColor("#111118"))
                               }
+                              radioSelected != null && endView is FrameLayout -> {
+                                  endView.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setStroke(dp(2), Color.parseColor("#0F0F0F")) }
+                                  if (radioSelected && endView.childCount > 0) {
+                                      endView.getChildAt(0).background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#0F0F0F")) }
+                                  }
+                              }
+                              endChevron && endView is ImageView -> endView.imageTintList = ColorStateList.valueOf(Color.parseColor("#0F0F0F"))
                           }
                       } else {
                           v.background = bgNormal
-                          tvBadge.background = badgeBgNormal
-                          tvBadge.setTextColor(Color.WHITE)
-                          tvLabel.setTextColor(Color.WHITE)
-                          tvDesc?.setTextColor(Color.parseColor("#B5FFFFFF"))
-                          if (endView is TextView) {
-                              if (toggleVal != null) {
-                                  endView.background = GradientDrawable().apply {
-                                      cornerRadius = dp(6).toFloat()
-                                      if (toggleVal) setColor(Color.WHITE)
-                                      else { setColor(Color.TRANSPARENT); setStroke(dp(2), Color.parseColor("#CCFFFFFF")) }
+                          iv.imageTintList = ColorStateList.valueOf(Color.parseColor("#F1F1F1"))
+                          tvLabel.setTextColor(Color.parseColor("#F1F1F1"))
+                          tvDesc?.setTextColor(Color.parseColor("#AAAAAA"))
+                          when {
+                              toggleVal != null && endView is ImageView -> {
+                                  if (toggleVal) {
+                                      endView.imageTintList = ColorStateList.valueOf(Color.parseColor("#212121"))
+                                      endView.background = GradientDrawable().apply { setColor(Color.parseColor("#F1F1F1")); cornerRadius = dp(5).toFloat() }
+                                  } else {
+                                      endView.background = GradientDrawable().apply { setColor(Color.TRANSPARENT); cornerRadius = dp(5).toFloat(); setStroke(dp(2), Color.parseColor("#AAAAAA")) }
                                   }
-                                  endView.setTextColor(Color.parseColor("#1B1C29"))
-                              } else {
-                                  endView.setTextColor(Color.parseColor("#C8FFFFFF"))
                               }
+                              radioSelected != null && endView is FrameLayout -> {
+                                  endView.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setStroke(dp(2), Color.parseColor(if (radioSelected) "#F1F1F1" else "#888888")) }
+                                  if (radioSelected && endView.childCount > 0) {
+                                      endView.getChildAt(0).background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#F1F1F1")) }
+                                  }
+                              }
+                              endChevron && endView is ImageView -> endView.imageTintList = ColorStateList.valueOf(Color.parseColor("#AAAAAA"))
                           }
                       }
                   }
-                  row.setOnClickListener {
-                      currentFocusIdx = index
-                      onClick()
-                  }
-
-                  val lp = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(9) }
-                  drawerList.addView(row, lp)
+                  row.setOnClickListener { currentFocusIdx = index; onClick() }
+                  drawerList.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
               }
 
               private fun renderMenu(name: String, restoreFocusIdx: Int) {
@@ -1178,153 +1394,161 @@ jobs:
                   when (name) {
                       "main" -> {
                           drawerTitle.text = "LiteTube Ayarları"
-                          drawerSub.text = "Özel yerel & sabit imzalı sürüm"
-                          addRow(i++, "⊘", "Reklam Engelleme", "Video içi, ana sayfa ve akış", endChevron = true) { pushMenu("ads") }
-                          addRow(i++, "⛨", "SponsorBlock Ayarları", "8 kategori otomatik atlama", endChevron = true) { pushMenu("sb") }
-                          addRow(i++, "◈", "DeArrow Ayarları", "Clickbait başlık temizleme", endChevron = true) { pushMenu("dearrow") }
-                          addRow(i++, "▶", "Video Oynatıcı Ayarları", "${qualityLabel(getStr("defaultQuality", "auto"))} • ${getDouble("playbackSpeed", 1.0)}x", endChevron = true) { pushMenu("player") }
-                          addRow(i++, "文", "Altyazı Ayarları", "${subLangLabel(getStr("subtitleLang", "off"))} • ${subSizeLabel(getStr("subtitleSize", "normal"))}", endChevron = true) { pushMenu("sub") }
-                          addRow(i++, "◉", "Kullanıcı Arayüzü Ayarları", "HD kapak, Shorts, saat, karartma", endChevron = true) { pushMenu("ui") }
-                          addRow(i++, "⚡", "Performans & Hızlandırma", "Akıcı oynatma ve önbellek", endChevron = true) { pushMenu("perf") }
-                          addRow(i++, "⚙", "Çeşitli Ayarlar", "User-Agent, başlangıç, uyku", endChevron = true) { pushMenu("misc") }
-                          addRow(i++, "↓", "Güncellemeleri Kontrol Et", "Geçerli sürüm: v${currentVersion()}", endChevron = true) {
-                              closeDrawer()
+                          addRow(i++, R.drawable.ic_lt_adblock, "Reklam Engelleme", endChevron = true) { pushMenu("ads") }
+                          addRow(i++, R.drawable.ic_lt_sponsorblock, "SponsorBlock Ayarları", endChevron = true) { pushMenu("sb") }
+                          addRow(i++, R.drawable.ic_lt_dearrow, "DeArrow Ayarları", endChevron = true) { pushMenu("dearrow") }
+                          addRow(i++, R.drawable.ic_lt_player, "Video Oynatıcı Ayarları", endChevron = true) { pushMenu("player") }
+                          addRow(i++, R.drawable.ic_lt_subtitles, "Altyazı Ayarları", endChevron = true) { pushMenu("sub") }
+                          addRow(i++, R.drawable.ic_lt_ui, "Kullanıcı Arayüzü Ayarları", endChevron = true) { pushMenu("ui") }
+                          addRow(i++, R.drawable.ic_lt_speed, "Performans & Hızlandırma", endChevron = true) { pushMenu("perf") }
+                          addRow(i++, R.drawable.ic_lt_settings, "Çeşitli Ayarlar", endChevron = true) { pushMenu("misc") }
+                          addRow(i++, R.drawable.ic_lt_update, "Güncelleyici", "Geçerli sürüm: v${currentVersion()}", endChevron = true) {
                               checkForUpdates(manual = true)
                           }
                       }
                       "ads" -> {
                           drawerTitle.text = "Reklam Engelleme"
-                          drawerSub.text = "JSON ve oynatıcı seviyesinde temizlik"
-                          addRow(i++, "⊘", "Reklam Engelleme (Ana)", toggleVal = getBool("adBlock", true)) { toggle("adBlock", true, "ads") }
-                          addRow(i++, "▣", "Ana Sayfa Tam Ekran Reklam", "Masthead banner reklamını kaldır", toggleVal = getBool("adMasthead", true)) { toggle("adMasthead", true, "ads") }
-                          addRow(i++, "▤", "Akış Reklam Yuvaları", "Boş reklam boşluklarını temizle", toggleVal = getBool("adFeed", true)) { toggle("adFeed", true, "ads") }
+                          addRow(i++, R.drawable.ic_lt_adblock, "Reklam Engelleme", toggleVal = getBool("adBlock", true)) { toggle("adBlock", true, "ads") }
+                          addRow(i++, R.drawable.ic_lt_adblock, "Ana Sayfa Tam Ekran Reklam", toggleVal = getBool("adMasthead", true)) { toggle("adMasthead", true, "ads") }
+                          addRow(i++, R.drawable.ic_lt_adblock, "Akış Reklam Yuvaları", toggleVal = getBool("adFeed", true)) { toggle("adFeed", true, "ads") }
                       }
                       "sb" -> {
                           drawerTitle.text = "SponsorBlock Ayarları"
-                          drawerSub.text = "Otomatik atlanacak segmentler"
-                          addRow(i++, "⛨", "SponsorBlock Aktif", toggleVal = getBool("sponsorBlock", true)) { toggle("sponsorBlock", true, "sb") }
-                          addRow(i++, "$", "Sponsor", toggleVal = getBool("sbSponsor", true)) { toggle("sbSponsor", true, "sb") }
-                          addRow(i++, "↦", "Giriş (Intro)", toggleVal = getBool("sbIntro", true)) { toggle("sbIntro", true, "sb") }
-                          addRow(i++, "⇥", "Çıkış (Outro)", toggleVal = getBool("sbOutro", true)) { toggle("sbOutro", true, "sb") }
-                          addRow(i++, "★", "Kendi Tanıtımı", toggleVal = getBool("sbSelfPromo", true)) { toggle("sbSelfPromo", true, "sb") }
-                          addRow(i++, "♥", "Abone / Beğen Hatırlatması", toggleVal = getBool("sbInteraction", true)) { toggle("sbInteraction", true, "sb") }
-                          addRow(i++, "◎", "Önizleme / Özet", toggleVal = getBool("sbPreview", false)) { toggle("sbPreview", false, "sb") }
-                          addRow(i++, "♪", "Müzik Dışı Kısım", toggleVal = getBool("sbMusicOfftopic", false)) { toggle("sbMusicOfftopic", false, "sb") }
-                          addRow(i++, "⋯", "Doldurma (Filler)", toggleVal = getBool("sbFiller", false)) { toggle("sbFiller", false, "sb") }
+                          addRow(i++, R.drawable.ic_lt_sponsorblock, "SponsorBlock", toggleVal = getBool("sponsorBlock", true)) { toggle("sponsorBlock", true, "sb") }
+                          addRow(i++, R.drawable.ic_lt_sponsorblock, "Sponsor", toggleVal = getBool("sbSponsor", true)) { toggle("sbSponsor", true, "sb") }
+                          addRow(i++, R.drawable.ic_lt_sponsorblock, "Giriş (Intro)", toggleVal = getBool("sbIntro", true)) { toggle("sbIntro", true, "sb") }
+                          addRow(i++, R.drawable.ic_lt_sponsorblock, "Çıkış (Outro)", toggleVal = getBool("sbOutro", true)) { toggle("sbOutro", true, "sb") }
+                          addRow(i++, R.drawable.ic_lt_sponsorblock, "Kendi Tanıtımı", toggleVal = getBool("sbSelfPromo", true)) { toggle("sbSelfPromo", true, "sb") }
+                          addRow(i++, R.drawable.ic_lt_sponsorblock, "Abone / Beğen Hatırlatması", toggleVal = getBool("sbInteraction", true)) { toggle("sbInteraction", true, "sb") }
+                          addRow(i++, R.drawable.ic_lt_sponsorblock, "Önizleme / Özet", toggleVal = getBool("sbPreview", false)) { toggle("sbPreview", false, "sb") }
+                          addRow(i++, R.drawable.ic_lt_sponsorblock, "Müzik Dışı Kısım", toggleVal = getBool("sbMusicOfftopic", false)) { toggle("sbMusicOfftopic", false, "sb") }
+                          addRow(i++, R.drawable.ic_lt_sponsorblock, "Doldurma (Filler)", toggleVal = getBool("sbFiller", false)) { toggle("sbFiller", false, "sb") }
                       }
                       "dearrow" -> {
                           drawerTitle.text = "DeArrow Ayarları"
-                          drawerSub.text = "Sade başlık deneyimi"
-                          addRow(i++, "◈", "DeArrow Başlık Temizleme", toggleVal = getBool("deArrow", false)) { toggle("deArrow", false, "dearrow") }
+                          addRow(i++, R.drawable.ic_lt_dearrow, "DeArrow Başlık Temizleme", toggleVal = getBool("deArrow", false)) { toggle("deArrow", false, "dearrow") }
                       }
                       "player" -> {
                           drawerTitle.text = "Video Oynatıcı Ayarları"
-                          drawerSub.text = "Varsayılan kalite, hız ve davranış"
-                          addRow(i++, "HD", "Varsayılan Video Kalitesi", qualityLabel(getStr("defaultQuality", "auto")), endChevron = true) { pushMenu("quality") }
-                          addRow(i++, "»", "Varsayılan Oynatma Hızı", "${getDouble("playbackSpeed", 1.0)}x", endChevron = true) { pushMenu("speed") }
-                          addRow(i++, "↻", "Video Döngü (Loop)", toggleVal = getBool("autoLoop", false)) { toggle("autoLoop", false, "player") }
-                          addRow(i++, "▢", "Bitiş Ekranı Kartlarını Gizle", toggleVal = getBool("hideEndCards", true)) { toggle("hideEndCards", true, "player") }
+                          addRow(i++, R.drawable.ic_lt_hd, "Varsayılan Video Kalitesi", qualityLabel(getStr("defaultQuality", "auto")), endChevron = true) { pushMenu("quality") }
+                          addRow(i++, R.drawable.ic_lt_speed, "Varsayılan Oynatma Hızı", "${getDouble("playbackSpeed", 1.0)}x", endChevron = true) { pushMenu("speed") }
+                          addRow(i++, R.drawable.ic_lt_refresh, "Video Döngü", toggleVal = getBool("autoLoop", false)) { toggle("autoLoop", false, "player") }
+                          addRow(i++, R.drawable.ic_lt_player, "Bitiş Ekranı Kartlarını Gizle", toggleVal = getBool("hideEndCards", true)) { toggle("hideEndCards", true, "player") }
                       }
                       "quality" -> {
                           drawerTitle.text = "Varsayılan Video Kalitesi"
-                          drawerSub.text = "Her video bu kalitede başlatılır"
                           val cur = getStr("defaultQuality", "auto")
-                          listOf("auto" to "Otomatik (YouTube)", "hd2160" to "2160p (4K)", "hd1440" to "1440p (2K)", "hd1080" to "1080p (Full HD)", "hd720" to "720p (HD)", "large" to "480p", "medium" to "360p").forEach { (k, v) ->
+                          listOf("auto" to "Otomatik", "hd2160" to "2160p (4K)", "hd1440" to "1440p (2K)", "hd1080" to "1080p (Full HD)", "hd720" to "720p (HD)", "large" to "480p", "medium" to "360p").forEach { (k, v) ->
                               val idx = i
-                              addRow(i++, "HD", v, radioSelected = (cur == k)) {
-                                  setStr("defaultQuality", k)
-                                  pushCfgToJs()
-                                  renderMenu("quality", idx)
-                              }
+                              addRow(i++, R.drawable.ic_lt_hd, v, radioSelected = (cur == k)) { setStr("defaultQuality", k); pushCfgToJs(); renderMenu("quality", idx) }
                           }
                       }
                       "speed" -> {
-                          drawerTitle.text = "Varsayılan Oynatma Hızı"
-                          drawerSub.text = "Tüm videolarda uygulanır"
+                          drawerTitle.text = "Oynatma Hızı"
                           val cur = getDouble("playbackSpeed", 1.0)
                           listOf(0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0).forEach { s ->
                               val idx = i
-                              addRow(i++, "»", "${s}x", radioSelected = (Math.abs(cur - s) < 0.01)) {
-                                  setDouble("playbackSpeed", s)
-                                  pushCfgToJs()
-                                  renderMenu("speed", idx)
-                              }
+                              addRow(i++, R.drawable.ic_lt_speed, "${s}x", radioSelected = (Math.abs(cur - s) < 0.01)) { setDouble("playbackSpeed", s); pushCfgToJs(); renderMenu("speed", idx) }
                           }
                       }
                       "sub" -> {
                           drawerTitle.text = "Altyazı Ayarları"
-                          drawerSub.text = "Varsayılan dil ve boyut"
-                          addRow(i++, "文", "Altyazı Dili", subLangLabel(getStr("subtitleLang", "off")), endChevron = true) { pushMenu("sublang") }
-                          addRow(i++, "T", "Altyazı Boyutu", subSizeLabel(getStr("subtitleSize", "normal")), endChevron = true) { pushMenu("subsize") }
+                          addRow(i++, R.drawable.ic_lt_subtitles, "Altyazı Dili", subLangLabel(getStr("subtitleLang", "off")), endChevron = true) { pushMenu("sublang") }
+                          addRow(i++, R.drawable.ic_lt_subtitles, "Altyazı Boyutu", subSizeLabel(getStr("subtitleSize", "normal")), endChevron = true) { pushMenu("subsize") }
                       }
                       "sublang" -> {
                           drawerTitle.text = "Altyazı Dili"
-                          drawerSub.text = "Videoda otomatik seçilecek dil"
                           val cur = getStr("subtitleLang", "off")
                           listOf("off" to "Kapalı", "tr" to "Türkçe", "en" to "İngilizce", "de" to "Almanca", "fr" to "Fransızca", "es" to "İspanyolca", "auto" to "Otomatik").forEach { (k, v) ->
                               val idx = i
-                              addRow(i++, "文", v, radioSelected = (cur == k)) {
-                                  setStr("subtitleLang", k)
-                                  pushCfgToJs()
-                                  renderMenu("sublang", idx)
-                              }
+                              addRow(i++, R.drawable.ic_lt_subtitles, v, radioSelected = (cur == k)) { setStr("subtitleLang", k); pushCfgToJs(); renderMenu("sublang", idx) }
                           }
                       }
                       "subsize" -> {
                           drawerTitle.text = "Altyazı Boyutu"
-                          drawerSub.text = "Ekrandaki yazı boyutu"
                           val cur = getStr("subtitleSize", "normal")
                           listOf("small" to "Küçük", "normal" to "Normal", "large" to "Büyük", "xlarge" to "Çok Büyük").forEach { (k, v) ->
                               val idx = i
-                              addRow(i++, "T", v, radioSelected = (cur == k)) {
-                                  setStr("subtitleSize", k)
-                                  pushCfgToJs()
-                                  renderMenu("subsize", idx)
-                              }
+                              addRow(i++, R.drawable.ic_lt_subtitles, v, radioSelected = (cur == k)) { setStr("subtitleSize", k); pushCfgToJs(); renderMenu("subsize", idx) }
                           }
                       }
                       "ui" -> {
                           drawerTitle.text = "Kullanıcı Arayüzü Ayarları"
-                          drawerSub.text = "Görünüm, kapaklar ve ekran"
-                          addRow(i++, "HD", "HD Video Kapakları", "maxresdefault.jpg (1280×720)", toggleVal = getBool("hdThumbnails", true)) { toggle("hdThumbnails", true, "ui") }
-                          addRow(i++, "⚡", "Shorts Raflarını Gizle", toggleVal = getBool("hideShorts", true)) { toggle("hideShorts", true, "ui") }
-                          addRow(i++, "i", "Bildirim Balonları", toggleVal = getBool("toastNotify", true)) { toggle("toastNotify", true, "ui") }
-                          addRow(i++, "◷", "Köşe Saat Göstergesi", toggleVal = prefs.getBoolean("showClock", false)) {
+                          addRow(i++, R.drawable.ic_lt_hd, "HD Video Kapakları", toggleVal = getBool("hdThumbnails", true)) { toggle("hdThumbnails", true, "ui") }
+                          addRow(i++, R.drawable.ic_lt_ui, "Shorts Raflarını Gizle", toggleVal = getBool("hideShorts", true)) { toggle("hideShorts", true, "ui") }
+                          addRow(i++, R.drawable.ic_lt_ui, "Bildirimler", toggleVal = getBool("toastNotify", true)) { toggle("toastNotify", true, "ui") }
+                          addRow(i++, R.drawable.ic_lt_clock, "Saat Göstergesi", toggleVal = prefs.getBoolean("showClock", false)) {
                               prefs.edit().putBoolean("showClock", !prefs.getBoolean("showClock", false)).apply()
-                              applyVisualOverlays()
-                              renderMenu("ui", 3)
+                              applyVisualOverlays(); renderMenu("ui", 3)
                           }
-                          addRow(i++, "◐", "Ekran Karartma", "%${prefs.getInt("dimLevel", 0)}", endChevron = true) { showDimmerDialog() }
+                          addRow(i++, R.drawable.ic_lt_ui, "Ekran Karartma", "%${prefs.getInt("dimLevel", 0)}", endChevron = true) { pushMenu("dimmer") }
+                      }
+                      "dimmer" -> {
+                          drawerTitle.text = "Ekran Karartma"
+                          val cur = prefs.getInt("dimLevel", 0)
+                          listOf(0, 15, 30, 45, 60, 70).forEach { lv ->
+                              val idx = i
+                              addRow(i++, R.drawable.ic_lt_ui, if (lv == 0) "Kapalı" else "%$lv", radioSelected = (cur == lv)) {
+                                  prefs.edit().putInt("dimLevel", lv).apply(); applyVisualOverlays(); renderMenu("dimmer", idx)
+                              }
+                          }
                       }
                       "perf" -> {
                           drawerTitle.text = "Performans & Hızlandırma"
-                          drawerSub.text = "Hızlı açılış ve akıcı kaydırma"
-                          addRow(i++, "⚡", "Hafif Animasyon Modu", "Geçişleri kısaltır", toggleVal = getBool("reduceAnimations", false)) { toggle("reduceAnimations", false, "perf") }
-                          addRow(i++, "↻", "Sayfayı Yenile", endChevron = true) { closeDrawer(); webView.reload() }
-                          addRow(i++, "⌫", "Önbelleği Temizle", endChevron = true) {
+                          addRow(i++, R.drawable.ic_lt_speed, "Hafif Animasyon Modu", toggleVal = getBool("reduceAnimations", false)) { toggle("reduceAnimations", false, "perf") }
+                          addRow(i++, R.drawable.ic_lt_refresh, "Sayfayı Yenile", endChevron = true) { closeDrawer(); webView.reload() }
+                          addRow(i++, R.drawable.ic_lt_settings, "Önbelleği Temizle", endChevron = true) {
                               webView.clearCache(true)
                               Toast.makeText(this, "Önbellek temizlendi", Toast.LENGTH_SHORT).show()
                           }
                       }
                       "misc" -> {
                           drawerTitle.text = "Çeşitli Ayarlar"
-                          drawerSub.text = "Kimlik, güncelleme ve sistem"
-                          addRow(i++, "↓", "Açılışta Güncelleme Kontrolü", toggleVal = getBool("autoCheckUpdates", true)) { toggle("autoCheckUpdates", true, "misc") }
-                          addRow(i++, "⌘", "Cihaz Kimliği (User-Agent)", prefs.getString("uaMode", "shield"), endChevron = true) { showUserAgentDialog() }
-                          addRow(i++, "⌂", "Başlangıç Sayfası", endChevron = true) { showStartPageDialog() }
-                          addRow(i++, "☾", "Uyku Zamanlayıcısı", endChevron = true) { showSleepTimerDialog() }
-                          addRow(i++, "↺", "Ayarları Varsayılana Sıfırla", endChevron = true) {
-                              prefs.edit().remove(CONFIG_KEY).apply()
-                              pushCfgToJs()
+                          addRow(i++, R.drawable.ic_lt_update, "Açılışta Güncelleme Kontrolü", toggleVal = getBool("autoCheckUpdates", true)) { toggle("autoCheckUpdates", true, "misc") }
+                          addRow(i++, R.drawable.ic_lt_settings, "Cihaz Kimliği", prefs.getString("uaMode", "shield"), endChevron = true) { pushMenu("ua") }
+                          addRow(i++, R.drawable.ic_lt_player, "Başlangıç Sayfası", endChevron = true) { pushMenu("startpage") }
+                          addRow(i++, R.drawable.ic_lt_clock, "Uyku Zamanlayıcısı", endChevron = true) { pushMenu("sleep") }
+                          addRow(i++, R.drawable.ic_lt_refresh, "Ayarları Sıfırla", endChevron = true) {
+                              prefs.edit().remove(CONFIG_KEY).apply(); pushCfgToJs()
                               Toast.makeText(this, "Ayarlar sıfırlandı", Toast.LENGTH_SHORT).show()
                               renderMenu("misc", 4)
                           }
-                          addRow(i++, "✕", "Çıkış Yap (Çerezleri Sil)", endChevron = true) {
-                              closeDrawer()
-                              CookieManager.getInstance().removeAllCookies(null)
-                              CookieManager.getInstance().flush()
-                              webView.clearCache(true)
-                              webView.loadUrl(getStartUrl())
+                          addRow(i++, R.drawable.ic_lt_adblock, "Çıkış Yap", endChevron = true) {
+                              closeDrawer(); CookieManager.getInstance().removeAllCookies(null); CookieManager.getInstance().flush()
+                              webView.clearCache(true); webView.loadUrl(getStartUrl())
+                          }
+                      }
+                      "ua" -> {
+                          drawerTitle.text = "Cihaz Kimliği"
+                          val cur = prefs.getString("uaMode", "shield")
+                          listOf("shield" to "Android TV Chrome", "tizen" to "Samsung Tizen TV", "webos" to "LG WebOS TV", "default" to "Varsayılan WebView").forEach { (k, v) ->
+                              val idx = i
+                              addRow(i++, R.drawable.ic_lt_settings, v, radioSelected = (cur == k)) {
+                                  prefs.edit().putString("uaMode", k).apply()
+                                  webView.settings.userAgentString = selectedUserAgent()
+                                  closeDrawer(); webView.loadUrl(getStartUrl())
+                              }
+                          }
+                      }
+                      "startpage" -> {
+                          drawerTitle.text = "Başlangıç Sayfası"
+                          val cur = prefs.getString("startPage", "home")
+                          listOf("home" to "Ana Sayfa", "subs" to "Abonelikler", "library" to "Kitaplık", "music" to "Müzik").forEach { (k, v) ->
+                              val idx = i
+                              addRow(i++, R.drawable.ic_lt_player, v, radioSelected = (cur == k)) {
+                                  prefs.edit().putString("startPage", k).apply(); renderMenu("startpage", idx)
+                              }
+                          }
+                      }
+                      "sleep" -> {
+                          drawerTitle.text = "Uyku Zamanlayıcısı"
+                          listOf(0 to "Kapalı", 15 to "15 dakika", 30 to "30 dakika", 60 to "60 dakika", 90 to "90 dakika").forEach { (m, lbl) ->
+                              addRow(i++, R.drawable.ic_lt_clock, lbl, endChevron = true) {
+                                  sleepRunnable?.let { handler.removeCallbacks(it) }
+                                  if (m > 0) { val r = Runnable { finishAndRemoveTask() }; sleepRunnable = r; handler.postDelayed(r, m * 60_000L) }
+                                  Toast.makeText(this, if (m == 0) "Zamanlayıcı kapatıldı" else "$m dakika sonra kapanacak", Toast.LENGTH_SHORT).show()
+                                  drawerBack()
+                              }
                           }
                       }
                   }
@@ -1332,84 +1556,52 @@ jobs:
                   val safeIdx = restoreFocusIdx.coerceIn(0, (drawerList.childCount - 1).coerceAtLeast(0))
                   currentFocusIdx = safeIdx
                   drawerList.post {
-                      val target = drawerList.getChildAt(safeIdx)
-                      target?.requestFocus()
-                      if (target != null) {
-                          drawerScroll.smoothScrollTo(0, (target.top - dp(40)).coerceAtLeast(0))
-                      }
+                      val t = drawerList.getChildAt(safeIdx)
+                      t?.requestFocus()
+                      if (t != null) drawerScroll.smoothScrollTo(0, (t.top - dp(40)).coerceAtLeast(0))
                   }
               }
 
               // ---------------- Config JSON Helpers ----------------
-              private fun getCfgObj(): JSONObject {
-                  val raw = prefs.getString(CONFIG_KEY, "{}") ?: "{}"
-                  return try { JSONObject(raw) } catch (_: Exception) { JSONObject() }
-              }
+              private fun getCfgObj(): JSONObject = try { JSONObject(prefs.getString(CONFIG_KEY, "{}") ?: "{}") } catch (_: Exception) { JSONObject() }
               private fun saveCfgObj(obj: JSONObject) { prefs.edit().putString(CONFIG_KEY, obj.toString()).apply() }
-              private fun getBool(k: String, def: Boolean): Boolean = getCfgObj().optBoolean(k, def)
-              private fun getStr(k: String, def: String): String = getCfgObj().optString(k, def)
-              private fun getDouble(k: String, def: Double): Double = getCfgObj().optDouble(k, def)
+              private fun getBool(k: String, def: Boolean) = getCfgObj().optBoolean(k, def)
+              private fun getStr(k: String, def: String) = getCfgObj().optString(k, def)
+              private fun getDouble(k: String, def: Double) = getCfgObj().optDouble(k, def)
               private fun setStr(k: String, v: String) { val o = getCfgObj(); o.put(k, v); saveCfgObj(o) }
               private fun setDouble(k: String, v: Double) { val o = getCfgObj(); o.put(k, v); saveCfgObj(o) }
               private fun toggle(k: String, def: Boolean, menu: String) {
-                  val idx = currentFocusIdx
-                  val o = getCfgObj()
-                  o.put(k, !o.optBoolean(k, def))
-                  saveCfgObj(o)
-                  pushCfgToJs()
-                  renderMenu(menu, idx)
+                  val idx = currentFocusIdx; val o = getCfgObj(); o.put(k, !o.optBoolean(k, def)); saveCfgObj(o); pushCfgToJs(); renderMenu(menu, idx)
               }
-              private fun qualityLabel(q: String): String = when (q) {
-                  "hd2160" -> "2160p (4K)"; "hd1440" -> "1440p (2K)"; "hd1080" -> "1080p (FHD)"
-                  "hd720" -> "720p (HD)"; "large" -> "480p"; "medium" -> "360p"; else -> "Otomatik"
-              }
-              private fun subLangLabel(l: String): String = when (l) {
-                  "tr" -> "Türkçe"; "en" -> "İngilizce"; "de" -> "Almanca"; "fr" -> "Fransızca"; "es" -> "İspanyolca"; "auto" -> "Otomatik"; else -> "Kapalı"
-              }
-              private fun subSizeLabel(s: String): String = when (s) {
-                  "small" -> "Küçük"; "large" -> "Büyük"; "xlarge" -> "Çok Büyük"; else -> "Normal"
-              }
+              private fun qualityLabel(q: String) = when (q) { "hd2160" -> "2160p (4K)"; "hd1440" -> "1440p (2K)"; "hd1080" -> "1080p"; "hd720" -> "720p"; "large" -> "480p"; "medium" -> "360p"; else -> "Otomatik" }
+              private fun subLangLabel(l: String) = when (l) { "tr" -> "Türkçe"; "en" -> "İngilizce"; "de" -> "Almanca"; "fr" -> "Fransızca"; "es" -> "İspanyolca"; "auto" -> "Otomatik"; else -> "Kapalı" }
+              private fun subSizeLabel(s: String) = when (s) { "small" -> "Küçük"; "large" -> "Büyük"; "xlarge" -> "Çok Büyük"; else -> "Normal" }
               private fun pushCfgToJs() {
-                  val escaped = (prefs.getString(CONFIG_KEY, "{}") ?: "{}").replace("'", "\\'")
-                  webView.evaluateJavascript("window.__ltApplyCfg && window.__ltApplyCfg('$escaped');", null)
+                  val esc = (prefs.getString(CONFIG_KEY, "{}") ?: "{}").replace("'", "\\'")
+                  webView.evaluateJavascript("window.__ltApplyCfg && window.__ltApplyCfg('$esc');", null)
               }
 
-              // ---------------- Remote Keys (Pure Back + Instant OK Trigger!) ----------------
+              // ---------------- Remote Keys ----------------
               override fun dispatchKeyEvent(event: KeyEvent): Boolean {
                   if (event.action == KeyEvent.ACTION_DOWN) {
-                      if (drawerVisible) {
-                          if (event.keyCode == KeyEvent.KEYCODE_BACK) {
-                              if (event.repeatCount == 0) drawerBack()
-                              return true
-                          }
-                          if (event.keyCode == KeyEvent.KEYCODE_MENU || event.keyCode == KeyEvent.KEYCODE_SETTINGS || event.keyCode == KeyEvent.KEYCODE_INFO) {
-                              closeDrawer()
-                              return true
-                          }
+                      if (modalVisible) {
+                          if (event.keyCode == KeyEvent.KEYCODE_BACK && event.repeatCount == 0) { closeModal(); return true }
                           return super.dispatchKeyEvent(event)
                       }
-
+                      if (drawerVisible) {
+                          if (event.keyCode == KeyEvent.KEYCODE_BACK) { if (event.repeatCount == 0) drawerBack(); return true }
+                          if (event.keyCode == KeyEvent.KEYCODE_MENU || event.keyCode == KeyEvent.KEYCODE_SETTINGS || event.keyCode == KeyEvent.KEYCODE_INFO) { closeDrawer(); return true }
+                          return super.dispatchKeyEvent(event)
+                      }
                       when (event.keyCode) {
-                          KeyEvent.KEYCODE_MENU,
-                          KeyEvent.KEYCODE_SETTINGS,
-                          KeyEvent.KEYCODE_INFO,
-                          KeyEvent.KEYCODE_PROG_YELLOW,
-                          KeyEvent.KEYCODE_PROG_BLUE,
-                          KeyEvent.KEYCODE_BOOKMARK -> {
-                              openDrawer()
-                              return true
-                          }
+                          KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_SETTINGS, KeyEvent.KEYCODE_INFO,
+                          KeyEvent.KEYCODE_PROG_YELLOW, KeyEvent.KEYCODE_PROG_BLUE, KeyEvent.KEYCODE_BOOKMARK -> { openDrawer(); return true }
                           KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
-                              if (event.repeatCount == 0) {
-                                  webView.evaluateJavascript("window.__ltCheckOkTrigger && window.__ltCheckOkTrigger();", null)
-                              }
+                              if (event.repeatCount == 0) webView.evaluateJavascript("window.__ltCheckOkTrigger && window.__ltCheckOkTrigger();", null)
                           }
                           KeyEvent.KEYCODE_BACK -> {
-                              if (customView != null) {
-                                  webView.webChromeClient?.onHideCustomView()
-                              } else if (event.repeatCount == 0) {
-                                  webView.evaluateJavascript("window.__ltBack && window.__ltBack();", null)
-                              }
+                              if (customView != null) webView.webChromeClient?.onHideCustomView()
+                              else if (event.repeatCount == 0) webView.evaluateJavascript("window.__ltBack && window.__ltBack();", null)
                               return true
                           }
                       }
@@ -1417,17 +1609,14 @@ jobs:
                   return super.dispatchKeyEvent(event)
               }
 
-              // ---------------- Auto-Updater (GitHub Releases + Auto APK Cleanup) ----------------
+              // ---------------- Auto-Updater (Pure Material Dark Modal + Auto APK Cleanup) ----------------
               private fun cleanupOldApkFiles() {
-                  try {
-                      val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: return
-                      dir.listFiles()?.forEach { if (it.name.endsWith(".apk", true)) it.delete() }
-                  } catch (_: Exception) {}
+                  try { getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)?.listFiles()?.forEach { if (it.name.endsWith(".apk", true)) it.delete() } } catch (_: Exception) {}
               }
 
               private fun currentVersion(): String = try {
-                  packageManager.getPackageInfo(packageName, 0).versionName ?: "1.8.0"
-              } catch (_: Exception) { "1.8.0" }
+                  packageManager.getPackageInfo(packageName, 0).versionName ?: "1.9.0"
+              } catch (_: Exception) { "1.9.0" }
 
               private fun parseVer(v: String): List<Int> =
                   v.trim().removePrefix("v").removePrefix("V").split(".").mapNotNull { it.takeWhile { c -> c.isDigit() }.toIntOrNull() }
@@ -1445,10 +1634,8 @@ jobs:
                   Thread {
                       try {
                           val conn = (URL(GITHUB_API).openConnection() as HttpURLConnection).apply {
-                              requestMethod = "GET"
-                              setRequestProperty("Accept", "application/vnd.github+json")
-                              setRequestProperty("User-Agent", "LiteTubeTV")
-                              connectTimeout = 8000; readTimeout = 8000
+                              requestMethod = "GET"; setRequestProperty("Accept", "application/vnd.github+json")
+                              setRequestProperty("User-Agent", "LiteTubeTV"); connectTimeout = 8000; readTimeout = 8000
                           }
                           if (conn.responseCode != 200) {
                               if (manual) runOnUiThread { Toast.makeText(this, "Kontrol başarısız (${conn.responseCode})", Toast.LENGTH_SHORT).show() }
@@ -1463,22 +1650,16 @@ jobs:
                               for (i in 0 until assets.length()) {
                                   val a = assets.getJSONObject(i)
                                   val name = a.optString("name", "")
-                                  if (name.endsWith(".apk", true)) {
-                                      apkUrl = a.optString("browser_download_url", ""); apkName = name; break
-                                  }
+                                  if (name.endsWith(".apk", true)) { apkUrl = a.optString("browser_download_url", ""); apkName = name; break }
                               }
                           }
                           if (tag.isNotEmpty() && apkUrl.isNotEmpty() && isNewer(tag, local)) {
                               runOnUiThread {
                                   if (isFinishing) return@runOnUiThread
-                                  AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                                      .setTitle("Yeni Sürüm ($tag)")
-                                      .setMessage("Mevcut: v$local\nİndirilip kurulsun mu? Kurulum sonrası APK otomatik silinir.")
-                                      .setPositiveButton("İndir ve Güncelle") { _, _ -> downloadAndInstall(apkUrl, apkName) }
-                                      .setNegativeButton("Sonra", null).show()
+                                  showMaterialUpdateDialog(tag, local) { downloadAndInstall(apkUrl, apkName) }
                               }
                           } else if (manual) {
-                              runOnUiThread { Toast.makeText(this, "Uygulama güncel (v$local)", Toast.LENGTH_SHORT).show() }
+                              runOnUiThread { Toast.makeText(this, "Güncel sürüm kullanılıyor (v$local)", Toast.LENGTH_SHORT).show() }
                           }
                       } catch (e: Exception) {
                           if (manual) runOnUiThread { Toast.makeText(this, "Hata: ${e.localizedMessage}", Toast.LENGTH_SHORT).show() }
@@ -1486,20 +1667,14 @@ jobs:
                   }.start()
               }
 
-              @Suppress("DEPRECATION")
               private fun downloadAndInstall(url: String, fileName: String) {
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
-                      AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                          .setTitle("Kurulum İzni")
-                          .setMessage("Otomatik güncelleme için 'Bilinmeyen uygulamaları yükle' iznini açın.")
-                          .setPositiveButton("Ayarlar") { _, _ -> startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) }
-                          .setNegativeButton("İptal", null).show()
+                      closeModal()
+                      Toast.makeText(this, "Bilinmeyen kaynaklardan yükleme iznini açın", Toast.LENGTH_LONG).show()
+                      startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
                       return
                   }
-                  val pd = ProgressDialog(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).apply {
-                      setTitle("İndiriliyor"); setMessage(fileName); setProgressStyle(ProgressDialog.STYLE_HORIZONTAL)
-                      isIndeterminate = false; max = 100; setCancelable(false); show()
-                  }
+                  val (pb, pctTv) = showMaterialProgressModal("İndiriliyor")
                   Thread {
                       try {
                           cleanupOldApkFiles()
@@ -1512,12 +1687,15 @@ jobs:
                                   val buf = ByteArray(16 * 1024); var n: Int
                                   while (inp.read(buf).also { n = it } != -1) {
                                       os.write(buf, 0, n); readSum += n
-                                      if (total > 0) runOnUiThread { pd.progress = ((readSum * 100L) / total).toInt() }
+                                      if (total > 0) {
+                                          val pct = ((readSum * 100L) / total).toInt()
+                                          runOnUiThread { pb.progress = pct; pctTv.text = "%$pct" }
+                                      }
                                   }
                               }
                           }
                           runOnUiThread {
-                              pd.dismiss()
+                              closeModal()
                               val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", out)
                               startActivity(Intent(Intent.ACTION_VIEW).apply {
                                   setDataAndType(uri, "application/vnd.android.package-archive")
@@ -1525,17 +1703,14 @@ jobs:
                               })
                           }
                       } catch (e: Exception) {
-                          runOnUiThread { pd.dismiss(); Toast.makeText(this, "İndirme hatası: ${e.localizedMessage}", Toast.LENGTH_LONG).show() }
+                          runOnUiThread { closeModal(); Toast.makeText(this, "İndirme hatası: ${e.localizedMessage}", Toast.LENGTH_LONG).show() }
                       }
                   }.start()
               }
 
-              // ---------------- WebView Setup ----------------
+              // ---------------- WebView ----------------
               private fun selectedUserAgent(): String = when (prefs.getString("uaMode", "shield")) {
-                  "tizen" -> UA_TIZEN
-                  "webos" -> UA_WEBOS
-                  "default" -> WebSettings.getDefaultUserAgent(this)
-                  else -> UA_SHIELD
+                  "tizen" -> UA_TIZEN; "webos" -> UA_WEBOS; "default" -> WebSettings.getDefaultUserAgent(this); else -> UA_SHIELD
               }
 
               @SuppressLint("SetJavaScriptEnabled")
@@ -1543,65 +1718,48 @@ jobs:
                   wv.setBackgroundColor(Color.BLACK)
                   CookieManager.getInstance().apply { setAcceptCookie(true); setAcceptThirdPartyCookies(wv, true) }
                   wv.settings.apply {
-                      javaScriptEnabled = true
-                      domStorageEnabled = true
-                      databaseEnabled = true
-                      mediaPlaybackRequiresUserGesture = false
-                      useWideViewPort = true
-                      loadWithOverviewMode = true
-                      javaScriptCanOpenWindowsAutomatically = false
-                      setSupportMultipleWindows(false)
+                      javaScriptEnabled = true; domStorageEnabled = true; databaseEnabled = true
+                      mediaPlaybackRequiresUserGesture = false; useWideViewPort = true; loadWithOverviewMode = true
+                      javaScriptCanOpenWindowsAutomatically = false; setSupportMultipleWindows(false)
                       mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                      userAgentString = selectedUserAgent()
-                      cacheMode = WebSettings.LOAD_DEFAULT
+                      userAgentString = selectedUserAgent(); cacheMode = WebSettings.LOAD_DEFAULT
                       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) offscreenPreRaster = true
                   }
                   wv.addJavascriptInterface(TvBridge(), "LiteTubeBridge")
                   if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-                      WebViewCompat.addDocumentStartJavaScript(
-                          wv, cachedUserScript, setOf("https://www.youtube.com", "https://youtube.com", "https://m.youtube.com")
-                      )
+                      WebViewCompat.addDocumentStartJavaScript(wv, cachedUserScript, setOf("https://www.youtube.com", "https://youtube.com", "https://m.youtube.com"))
                   }
                   wv.webChromeClient = object : WebChromeClient() {
                       override fun onShowCustomView(view: View?, cb: CustomViewCallback?) {
                           if (customView != null) { cb?.onCustomViewHidden(); return }
                           customView = view; customViewCallback = cb
-                          rootLayout.addView(view, FrameLayout.LayoutParams(-1, -1))
-                          webView.visibility = View.GONE
+                          rootLayout.addView(view, FrameLayout.LayoutParams(-1, -1)); webView.visibility = View.GONE
                       }
                       override fun onHideCustomView() {
                           if (customView == null) return
                           rootLayout.removeView(customView); customView = null
-                          customViewCallback?.onCustomViewHidden(); customViewCallback = null
-                          webView.visibility = View.VISIBLE
+                          customViewCallback?.onCustomViewHidden(); customViewCallback = null; webView.visibility = View.VISIBLE
                       }
                   }
                   wv.webViewClient = object : WebViewClient() {
                       override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                          val url = request?.url?.toString() ?: ""
-                          if (url.contains("litetube-settings")) {
-                              runOnUiThread { openDrawer() }
-                              return true
-                          }
+                          if ((request?.url?.toString() ?: "").contains("litetube-settings")) { runOnUiThread { openDrawer() }; return true }
                           return false
                       }
                       override fun shouldInterceptRequest(view: WebView?, req: WebResourceRequest?): WebResourceResponse? {
                           if (getBool("adBlock", true)) {
                               val host = req?.url?.host?.lowercase(Locale.ROOT) ?: ""
-                              if (AD_HOSTS.any { host.contains(it) }) {
-                                  return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
-                              }
+                              if (AD_HOSTS.any { host.contains(it) }) return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
                           }
                           return super.shouldInterceptRequest(view, req)
                       }
                       override fun onPageFinished(view: WebView?, url: String?) {
-                          super.onPageFinished(view, url)
-                          view?.evaluateJavascript(cachedUserScript, null)
+                          super.onPageFinished(view, url); view?.evaluateJavascript(cachedUserScript, null)
                       }
                   }
               }
 
-              private fun getStartUrl(): String = when (prefs.getString("startPage", "home")) {
+              private fun getStartUrl() = when (prefs.getString("startPage", "home")) {
                   "subs" -> "https://www.youtube.com/tv#/subscriptions"
                   "library" -> "https://www.youtube.com/tv#/library"
                   "music" -> "https://www.youtube.com/tv#/browse?c=FEmusic"
@@ -1615,55 +1773,9 @@ jobs:
                   clockRunnable?.let { handler.removeCallbacks(it) }
                   if (showClock) {
                       val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
-                      val r = object : Runnable {
-                          override fun run() { clockView.text = fmt.format(Date()); handler.postDelayed(this, 15_000L) }
-                      }
+                      val r = object : Runnable { override fun run() { clockView.text = fmt.format(Date()); handler.postDelayed(this, 15_000L) } }
                       clockRunnable = r; handler.post(r)
                   }
-              }
-
-              private fun showUserAgentDialog() {
-                  val labels = arrayOf("Android TV Chrome (Önerilen)", "Samsung Tizen TV", "LG WebOS TV", "Varsayılan WebView")
-                  val values = arrayOf("shield", "tizen", "webos", "default")
-                  AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                      .setTitle("Cihaz Kimliği (User-Agent)")
-                      .setItems(labels) { _, w ->
-                          prefs.edit().putString("uaMode", values[w]).apply()
-                          webView.settings.userAgentString = selectedUserAgent()
-                          webView.loadUrl(getStartUrl())
-                      }.show()
-              }
-
-              private fun showDimmerDialog() {
-                  val levels = intArrayOf(0, 15, 30, 45, 60, 70)
-                  AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                      .setTitle("Ekran Karartma")
-                      .setItems(levels.map { if (it == 0) "Kapalı" else "%$it Karart" }.toTypedArray()) { _, w ->
-                          prefs.edit().putInt("dimLevel", levels[w]).apply()
-                          applyVisualOverlays()
-                          if (drawerVisible) renderMenu("ui", currentFocusIdx)
-                      }.show()
-              }
-
-              private fun showStartPageDialog() {
-                  val labels = arrayOf("Ana Sayfa", "Abonelikler", "Kitaplık", "Müzik")
-                  val values = arrayOf("home", "subs", "library", "music")
-                  AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                      .setTitle("Başlangıç Sayfası")
-                      .setItems(labels) { _, w -> prefs.edit().putString("startPage", values[w]).apply() }.show()
-              }
-
-              private fun showSleepTimerDialog() {
-                  val mins = intArrayOf(0, 15, 30, 60, 90)
-                  AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                      .setTitle("Uyku Zamanlayıcısı")
-                      .setItems(mins.map { if (it == 0) "İptal Et" else "$it dakika sonra kapat" }.toTypedArray()) { _, w ->
-                          sleepRunnable?.let { handler.removeCallbacks(it) }
-                          if (mins[w] > 0) {
-                              val r = Runnable { finishAndRemoveTask() }
-                              sleepRunnable = r; handler.postDelayed(r, mins[w] * 60_000L)
-                          }
-                      }.show()
               }
 
               inner class TvBridge {
@@ -1674,12 +1786,9 @@ jobs:
               @Suppress("DEPRECATION")
               private fun hideSystemUI() {
                   window.decorView.systemUiVisibility = (
-                      View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                          or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                          or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                          or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                          or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                          or View.SYSTEM_UI_FLAG_FULLSCREEN
+                      View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                          or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                          or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_FULLSCREEN
                   )
               }
 
@@ -1687,8 +1796,7 @@ jobs:
               override fun onDestroy() {
                   sleepRunnable?.let { handler.removeCallbacks(it) }
                   clockRunnable?.let { handler.removeCallbacks(it) }
-                  webView.destroy()
-                  super.onDestroy()
+                  webView.destroy(); super.onDestroy()
               }
           }
           LITETUBE_EOF
@@ -1707,18 +1815,18 @@ jobs:
         run: |
           APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
           keytool -printcert -jarfile "$APK" | grep -E "Owner:|SHA256:" || true
-          mv "$APK" "LiteTubeTV-v1.8.${GITHUB_RUN_NUMBER}.apk"
+          mv "$APK" "LiteTubeTV-v1.9.${GITHUB_RUN_NUMBER}.apk"
 
       - name: Release APK yükle (Artifact)
         uses: actions/upload-artifact@v4
         with:
           name: LiteTubeTV-release-apk
-          path: LiteTubeTV-v1.8.*.apk
+          path: LiteTubeTV-v1.9.*.apk
 
       - name: GitHub Release oluştur ve APK ekle
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.8.${{ github.run_number }}
-          name: LiteTube TV v1.8.${{ github.run_number }}
-          files: LiteTubeTV-v1.8.*.apk
+          tag_name: v1.9.${{ github.run_number }}
+          name: LiteTube TV v1.9.${{ github.run_number }}
+          files: LiteTubeTV-v1.9.*.apk
           generate_release_notes: true
