@@ -39,11 +39,14 @@ No ads, no sponsors, and fully under your control.
 <summary><b>Show sections</b></summary>
 
 - [✨ Highlights](#-highlights)
+- [🆚 Why LiteTube TV?](#-why-litetube-tv)
 - [🧩 All features](#-all-features)
+- [📺 Compatible devices](#-compatible-devices)
 - [📲 Installation](#-installation)
 - [🎮 Remote shortcuts](#-remote-shortcuts)
 - [⚙️ How it works](#️-how-it-works)
 - [🛠️ Build it yourself](#️-build-it-yourself)
+- [🚀 Roadmap](#-roadmap)
 - [❓ FAQ](#-faq)
 - [🔒 Privacy](#-privacy)
 - [⚠️ Disclaimer](#️-disclaimer)
@@ -65,6 +68,39 @@ No ads, no sponsors, and fully under your control.
 | ⚡ **0.25x – 3x speed** | Set a default playback speed |
 | 🔄 **Auto update** | Download and install new versions right on your TV |
 | 🪶 **Lightweight** | A lean, optimized and shrunk (R8) APK |
+
+---
+
+<!--
+  📸 SCREENSHOTS: After putting your images in assets/screenshots/,
+  delete this comment block to enable the section below.
+
+## 📸 Screenshots
+
+<div align="center">
+  <img src="assets/screenshots/home.png" alt="Home" width="48%">
+  <img src="assets/screenshots/settings.png" alt="LiteTube settings" width="48%">
+  <img src="assets/screenshots/sponsorblock.png" alt="SponsorBlock markers" width="48%">
+  <img src="assets/screenshots/player.png" alt="Player" width="48%">
+</div>
+
+Quick demo: <img src="assets/demo.gif" alt="Demo" width="100%">
+
+---
+-->
+
+## 🆚 Why LiteTube TV?
+
+| | Official app | LiteTube TV |
+|---|:---:|:---:|
+| Ad-free viewing | 💳 Premium | ✅ |
+| SponsorBlock | ❌ | ✅ |
+| DeArrow | ❌ | ✅ |
+| Codec choice | ❌ | ✅ |
+| YouTube TV interface | ✅ | ✅ |
+| Install from a store | ✅ | ❌ |
+
+> **Note:** LiteTube TV is not a replacement for the official app. Device integrations such as voice search and Cast may not work.
 
 ---
 
@@ -162,7 +198,7 @@ Fetches community-submitted titles to tone down exaggerated and clickbait titles
 
 <br>
 
-- **Device identity:** Android TV Chrome, Samsung Tizen, LG webOS or the default WebView
+- **Device identity:** Android TV Chrome, Samsung Tizen, LG webOS or the default WebView. This only changes the identity reported to YouTube, it does not make the app run on Samsung/LG TVs
 - **Sleep timer:** closes the app after 15, 30, 60 or 90 minutes
 - Clear cache and reload the page
 - Reset all settings in one step
@@ -197,6 +233,30 @@ Fetches community-submitted titles to tone down exaggerated and clickbait titles
 
 ---
 
+## 📺 Compatible devices
+
+LiteTube TV is an **Android app**, so it only installs on Android-based devices.
+
+> [!WARNING]
+> **It does not work on Samsung (Tizen) or LG (webOS) TVs.** These TVs don't run Android and cannot install an APK. You can plug an Android TV / Google TV stick or box into your TV's HDMI port instead.
+
+| Device | Status |
+|---|:---:|
+| Google TV, Chromecast with Google TV | 🟢 |
+| Android TV (Sony, Philips, TCL, Xiaomi, Nvidia Shield…) | 🟢 |
+| Android TV boxes and sticks (Mi Box, TV Stick…) | 🟢 |
+| Amazon Fire TV (Fire OS 6 and later) | 🟡 |
+| Android phone / tablet | 🟡 |
+| Samsung TV (Tizen) | 🔴 |
+| LG TV (webOS) | 🔴 |
+| Apple TV, Roku | 🔴 |
+
+🟢 Expected to work · 🟡 Untested or limited · 🔴 Not supported
+
+The table is based on the app's requirements (Android 7.0+). If you've tried it on your own device, report it under [Issues](https://github.com/hasanbkaylan/LiteTube-TV/issues) and we'll update the table.
+
+---
+
 ## 📲 Installation
 
 > **Requirements:** An Android TV / Google TV device running Android 7.0 (API 24) or later.
@@ -223,6 +283,14 @@ Fetches community-submitted titles to tone down exaggerated and clickbait titles
 adb connect YOUR_TV_IP:5555
 adb install LiteTubeTV-v1.12.xxx.apk
 ```
+
+### 📷 Quick share
+
+Scan it with your phone to open the download page. Handy for showing family and friends.
+
+<div align="center">
+  <img src="assets/qr-download.svg" alt="Download page QR code" width="180">
+</div>
 
 <details>
 <summary><b>🔁 How do I update?</b></summary>
@@ -290,7 +358,41 @@ Pushing a tag that starts with `v`, or pushing to `main`, also starts a build.
 
 ---
 
+## 🚀 Roadmap
+
+**✅ Done**
+
+- [x] Ad blocking
+- [x] SponsorBlock and DeArrow
+- [x] Codec, quality and speed control
+- [x] Subtitle settings
+- [x] Auto updater
+
+**🔜 Planned**
+
+- [ ] English interface and automatic language selection
+- [ ] "What's new" in the update dialog
+- [ ] Settings profiles and export/import
+- [ ] Offline screen and crash recovery
+- [ ] Return YouTube Dislike
+- [ ] "Ask / show only" mode for SponsorBlock
+- [ ] DeArrow thumbnails
+- [ ] Stable / beta update channel
+
+See [CHANGELOG.md](CHANGELOG.md) and the [Releases](https://github.com/hasanbkaylan/LiteTube-TV/releases) page for all changes. Got an idea? Open a [feature request](https://github.com/hasanbkaylan/LiteTube-TV/issues/new/choose).
+
+---
+
 ## ❓ FAQ
+
+<details>
+<summary><b>Does it work on my Samsung or LG TV?</b></summary>
+
+<br>
+
+No. Samsung (Tizen) and LG (webOS) TVs don't run Android, so an APK can't be installed. You can plug an Android TV / Google TV stick (for example Chromecast with Google TV or Mi TV Stick) into your TV's HDMI port and use it there.
+
+</details>
 
 <details>
 <summary><b>Can I sign in with my Google account?</b></summary>

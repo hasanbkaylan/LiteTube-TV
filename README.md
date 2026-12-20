@@ -39,11 +39,14 @@ Reklamsız, sponsorsuz ve senin kontrolünde.
 <summary><b>Bölümleri göster</b></summary>
 
 - [✨ Öne çıkanlar](#-öne-çıkanlar)
+- [🆚 Neden LiteTube TV?](#-neden-litetube-tv)
 - [🧩 Tüm özellikler](#-tüm-özellikler)
+- [📺 Uyumlu cihazlar](#-uyumlu-cihazlar)
 - [📲 Kurulum](#-kurulum)
 - [🎮 Kumanda kısayolları](#-kumanda-kısayolları)
 - [⚙️ Nasıl çalışır?](#️-nasıl-çalışır)
 - [🛠️ Kendin derle](#️-kendin-derle)
+- [🚀 Yol haritası](#-yol-haritası)
 - [❓ Sık sorulan sorular](#-sık-sorulan-sorular)
 - [🔒 Gizlilik](#-gizlilik)
 - [⚠️ Yasal uyarı](#️-yasal-uyarı)
@@ -65,6 +68,39 @@ Reklamsız, sponsorsuz ve senin kontrolünde.
 | ⚡ **0.25x – 3x hız** | Varsayılan oynatma hızı |
 | 🔄 **Otomatik güncelleme** | Yeni sürümü TV'nin içinden indir ve kur |
 | 🪶 **Hafif** | Sade, optimize edilmiş ve küçültülmüş (R8) APK |
+
+---
+
+<!--
+  📸 EKRAN GÖRÜNTÜLERİ: Görselleri assets/screenshots/ klasörüne koyduktan sonra
+  bu yorum bloğunu silip aşağıdaki bölümü etkinleştir.
+
+## 📸 Ekran görüntüleri
+
+<div align="center">
+  <img src="assets/screenshots/home.png" alt="Ana sayfa" width="48%">
+  <img src="assets/screenshots/settings.png" alt="LiteTube ayarları" width="48%">
+  <img src="assets/screenshots/sponsorblock.png" alt="SponsorBlock işaretleri" width="48%">
+  <img src="assets/screenshots/player.png" alt="Oynatıcı" width="48%">
+</div>
+
+Kısa bir demo için: <img src="assets/demo.gif" alt="Demo" width="100%">
+
+---
+-->
+
+## 🆚 Neden LiteTube TV?
+
+| | Resmî uygulama | LiteTube TV |
+|---|:---:|:---:|
+| Reklamsız izleme | 💳 Premium | ✅ |
+| SponsorBlock | ❌ | ✅ |
+| DeArrow | ❌ | ✅ |
+| Kodek seçimi | ❌ | ✅ |
+| YouTube TV arayüzü | ✅ | ✅ |
+| Mağazadan kurulum | ✅ | ❌ |
+
+> **Not:** LiteTube TV, resmî uygulamanın yerini tutmaz. Sesli arama ve Cast gibi cihaz entegrasyonları desteklenmeyebilir.
 
 ---
 
@@ -162,7 +198,7 @@ Topluluk tarafından düzenlenmiş başlıkları getirerek abartılı ve tıklam
 
 <br>
 
-- **Cihaz kimliği:** Android TV Chrome, Samsung Tizen, LG webOS veya varsayılan WebView
+- **Cihaz kimliği:** Android TV Chrome, Samsung Tizen, LG webOS veya varsayılan WebView. Bu yalnızca YouTube'a bildirilen kimliği değiştirir, uygulamayı Samsung/LG TV'ye taşımaz
 - **Uyku zamanlayıcısı:** 15, 30, 60 veya 90 dakika sonra uygulamayı kapatır
 - Önbellek temizleme ve sayfa yenileme
 - Ayarları tek adımda sıfırlama
@@ -197,6 +233,30 @@ Topluluk tarafından düzenlenmiş başlıkları getirerek abartılı ve tıklam
 
 ---
 
+## 📺 Uyumlu cihazlar
+
+LiteTube TV bir **Android uygulamasıdır**, bu yüzden yalnızca Android tabanlı cihazlara kurulur.
+
+> [!WARNING]
+> **Samsung (Tizen) ve LG (webOS) TV'lerde çalışmaz.** Bu TV'ler Android kullanmaz ve APK kurulamaz. Bunun yerine TV'ne HDMI ile bir Android TV / Google TV çubuğu veya kutusu takabilirsin.
+
+| Cihaz | Durum |
+|---|:---:|
+| Google TV, Chromecast with Google TV | 🟢 |
+| Android TV (Sony, Philips, TCL, Xiaomi, Nvidia Shield…) | 🟢 |
+| Android TV kutu ve çubukları (Mi Box, TV Stick…) | 🟢 |
+| Amazon Fire TV (Fire OS 6 ve üzeri) | 🟡 |
+| Android telefon / tablet | 🟡 |
+| Samsung TV (Tizen) | 🔴 |
+| LG TV (webOS) | 🔴 |
+| Apple TV, Roku | 🔴 |
+
+🟢 Çalışması beklenir · 🟡 Test edilmedi veya sınırlı · 🔴 Desteklenmez
+
+Tablo, uygulamanın gereksinimlerine (Android 7.0+) göre hazırlandı. Kendi cihazında denediysen [Issues](https://github.com/hasanbkaylan/LiteTube-TV/issues) üzerinden raporla, tabloyu güncelleyelim.
+
+---
+
 ## 📲 Kurulum
 
 > **Gereksinim:** Android 7.0 (API 24) veya üzeri Android TV / Google TV cihaz.
@@ -223,6 +283,14 @@ Topluluk tarafından düzenlenmiş başlıkları getirerek abartılı ve tıklam
 adb connect TV_IP_ADRESI:5555
 adb install LiteTubeTV-v1.12.xxx.apk
 ```
+
+### 📷 Hızlı paylaşım
+
+Telefonunla okutup indirme sayfasını aç. Aile ve arkadaşlarına göstermek için pratiktir.
+
+<div align="center">
+  <img src="assets/qr-download.svg" alt="İndirme sayfası QR kodu" width="180">
+</div>
 
 <details>
 <summary><b>🔁 Güncelleme nasıl yapılır?</b></summary>
@@ -290,7 +358,41 @@ Projeyi bilgisayarına kurman gerekmez. APK'yı **GitHub Actions** üretir.
 
 ---
 
+## 🚀 Yol haritası
+
+**✅ Tamamlananlar**
+
+- [x] Reklam engelleme
+- [x] SponsorBlock ve DeArrow
+- [x] Kodek, kalite ve hız kontrolü
+- [x] Altyazı ayarları
+- [x] Otomatik güncelleyici
+
+**🔜 Planlananlar**
+
+- [ ] İngilizce arayüz ve otomatik dil seçimi
+- [ ] Güncelleme penceresinde "Yenilikler"
+- [ ] Ayar profilleri ve dışa/içe aktarma
+- [ ] Bağlantı yok ekranı ve çökme kurtarma
+- [ ] Return YouTube Dislike
+- [ ] SponsorBlock için "sor / sadece göster" modu
+- [ ] DeArrow kapak görselleri
+- [ ] Kararlı / beta güncelleme kanalı
+
+Tüm değişiklikler için [CHANGELOG.md](CHANGELOG.md) ve [Releases](https://github.com/hasanbkaylan/LiteTube-TV/releases) sayfasına bak. Fikrin varsa [özellik isteği](https://github.com/hasanbkaylan/LiteTube-TV/issues/new/choose) aç.
+
+---
+
 ## ❓ Sık sorulan sorular
+
+<details>
+<summary><b>Samsung veya LG TV'mde çalışır mı?</b></summary>
+
+<br>
+
+Hayır. Samsung (Tizen) ve LG (webOS) TV'ler Android kullanmaz, bu yüzden APK kurulamaz. TV'nin HDMI girişine bir Android TV / Google TV çubuğu (ör. Chromecast with Google TV, Mi TV Stick) takarak kullanabilirsin.
+
+</details>
 
 <details>
 <summary><b>Google hesabımla giriş yapabilir miyim?</b></summary>
